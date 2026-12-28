@@ -78,6 +78,20 @@ def test_allowlist_wildcard_allows_any_valid_email() -> None:
     assert is_email_allowed(None, allowlist) is False
 
 
+def test_render_email_html_escapes_untrusted_text_and_renders_booking_cta() -> None:
+    from api.schemas import Route
+    from api.templates import booking_body, email_subject, render_email_html
+
+    subject = email_subject(Route.BOOK)
+    body = booking_body("https://cal.com/leela-sai/prewise-consultation", name="<script>alert(1)</script>Asha")
+    assert body.startswith("Hi <script>alert(1)</script>Asha,")
+    html_doc = render_email_html(subject=subject, body=body)
+    assert "<script>alert(1)</script>" not in html_doc
+    assert "&lt;script&gt;alert(1)&lt;/script&gt;" in html_doc
+    assert "Book 30-Minute Call" in html_doc
+    assert "https://cal.com/leela-sai/prewise-consultation" in html_doc
+
+
 def test_pipeline_sends_real_email_only_for_allowlisted_recipient() -> None:
     class FakeSender:
         def __init__(self) -> None:

@@ -30,6 +30,7 @@ from api.templates import (
     booking_body,
     build_clarifying_questions,
     clarification_body,
+    email_subject,
     follow_up_body,
     nurture_body,
 )
@@ -260,14 +261,14 @@ class LeadPipeline:
 
         if action in outbound_actions:
             if route == Route.CLARIFY:
-                body = clarification_body(questions)
+                body = clarification_body(questions, name=lead.name)
             elif route == Route.BOOK:
-                body = booking_body(self.booking_url)
+                body = booking_body(self.booking_url, name=lead.name)
             elif route == Route.FOLLOW_UP:
-                body = follow_up_body()
+                body = follow_up_body(name=lead.name)
             else:
-                body = nurture_body()
-            if self._record_outbound(lead, normalized, body, action, now):
+                body = nurture_body(name=lead.name)
+            if self._record_outbound(lead, normalized, body, action, now, subject=email_subject(route)):
                 if route == Route.CLARIFY:
                     lead.questions_asked += len(questions)
                 lead.updated_at = now
@@ -475,6 +476,8 @@ class LeadPipeline:
         body: str,
         action: str,
         now: datetime,
+        *,
+        subject: str | None = None,
     ) -> bool:
         fresh = self.repo.get_lead(lead.id)
         if fresh is None or fresh.opted_out or fresh.status == LeadStatus.OPTED_OUT:
@@ -510,7 +513,7 @@ class LeadPipeline:
             try:
                 result = self.mail_sender.send(
                     to=lead.email or "",
-                    subject=self.email_subject,
+                    subject=subject or self.email_subject,
                     body=body,
                     send_key=send_key,
                 )

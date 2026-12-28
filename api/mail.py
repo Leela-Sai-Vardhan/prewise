@@ -8,6 +8,7 @@ from email.message import EmailMessage
 from typing import Collection, Protocol
 
 from api.normalize import normalize_email
+from api.templates import render_email_html
 
 
 @dataclass(frozen=True)
@@ -84,6 +85,7 @@ class SmtpMailSender:
         message["Subject"] = subject
         message["Message-ID"] = message_id
         message.set_content(body)
+        message.add_alternative(render_email_html(subject=subject, body=body), subtype="html")
         with smtplib.SMTP(self.host, self.port, timeout=self.timeout) as smtp:
             smtp.starttls()
             smtp.login(self.username, self.password)
