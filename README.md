@@ -4,10 +4,9 @@ Agentic lead workflow for the Prewise AI Engineer (AI Workflows) take-home: capt
 
 ## Live links
 
-- **Web dashboard:** https://prewise-web-delta.vercel.app
-- **API:** https://prewise-api.vercel.app
+- **Web console & API (same-origin):** https://prewise-api.vercel.app
   - Health: `GET https://prewise-api.vercel.app/health`
-- Open the web dashboard with `?api=https://prewise-api.vercel.app` (or enter the API base in the header). Enter the local/Vercel `ADMIN_TOKEN` to load leads, chat, review, and demo controls. The admin token is kept in memory only and is never written to browser storage.
+- Open https://prewise-api.vercel.app/ directly (no `?api=` needed; `?api=` and **Settings** override are still supported for local/separate APIs). Enter `ADMIN_TOKEN` under **Settings** (or the inline auth gate) to load Overview, Leads, Review, Conversations, Automation, Analytics, Audit Log, and Demo controls. The admin token is kept in memory only and is never written to browser storage.
 
 ## Project documents
 
