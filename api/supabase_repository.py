@@ -12,6 +12,7 @@ from api.repository import (
     AuditEntry,
     DuplicateSendKey,
     ErrorRecord,
+    EventRecord,
     IdentityConflictError,
     MessageRecord,
     Repository,
@@ -67,6 +68,19 @@ def _audit_entry(row: dict[str, Any]) -> AuditEntry:
         created_at=_dt(row["created_at"]),
         input_tokens=row.get("input_tokens"),
         output_tokens=row.get("output_tokens"),
+    )
+
+
+def _event_record(row: dict[str, Any]) -> EventRecord:
+    return EventRecord(
+        id=str(row["id"]),
+        source=row["source"],
+        idempotency_key=row["idempotency_key"],
+        payload=row.get("payload") or {},
+        state=row["state"],
+        created_at=_dt(row["created_at"]),
+        error=row.get("error"),
+        processed_at=_dt(row["processed_at"]) if row.get("processed_at") else None,
     )
 
 
@@ -347,12 +361,28 @@ class SupabaseRepository(Repository):
         response.raise_for_status()
         return [_message_record(row) for row in (response.json() if response.content else [])]
 
+    def list_all_messages(self) -> list[MessageRecord]:
+        # ponytail: PostgREST row cap; switch to SQL aggregates/ranges if message volume outgrows the dashboard.
+        response = self._client.get("messages", params={"select": "*", "order": "created_at.asc,id.asc"})
+        response.raise_for_status()
+        return [_message_record(row) for row in (response.json() if response.content else [])]
+
     def list_activities(self, lead_id: str) -> list[ActivityRecord]:
         response = self._client.get(
             "activities", params={"select": "*", "lead_id": f"eq.{lead_id}", "order": "created_at.asc,id.asc"}
         )
         response.raise_for_status()
         return [_activity_record(row) for row in (response.json() if response.content else [])]
+
+    def list_all_activities(self) -> list[ActivityRecord]:
+        response = self._client.get("activities", params={"select": "*", "order": "created_at.asc,id.asc"})
+        response.raise_for_status()
+        return [_activity_record(row) for row in (response.json() if response.content else [])]
+
+    def list_events(self) -> list[EventRecord]:
+        response = self._client.get("webhook_events", params={"select": "*", "order": "created_at.asc,id.asc"})
+        response.raise_for_status()
+        return [_event_record(row) for row in (response.json() if response.content else [])]
 
     def list_audit(self, lead_id: str | None = None) -> list[AuditEntry]:
         params: dict[str, Any] = {"select": "*", "order": "created_at.asc,id.asc"}

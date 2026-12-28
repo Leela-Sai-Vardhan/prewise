@@ -142,7 +142,13 @@ class Repository(Protocol):
 
     def list_messages(self, lead_id: str) -> list[MessageRecord]: ...
 
+    def list_all_messages(self) -> list[MessageRecord]: ...
+
     def list_activities(self, lead_id: str) -> list[ActivityRecord]: ...
+
+    def list_all_activities(self) -> list[ActivityRecord]: ...
+
+    def list_events(self) -> list[EventRecord]: ...
 
     def list_audit(self, lead_id: str | None = None) -> list[AuditEntry]: ...
 
@@ -317,8 +323,17 @@ class InMemoryRepository:
     def list_messages(self, lead_id: str) -> list[MessageRecord]:
         return [message for message in self.messages if message.lead_id == lead_id]
 
+    def list_all_messages(self) -> list[MessageRecord]:
+        return list(self.messages)
+
     def list_activities(self, lead_id: str) -> list[ActivityRecord]:
         return [activity for activity in self.activities if activity.lead_id == lead_id]
+
+    def list_all_activities(self) -> list[ActivityRecord]:
+        return list(self.activities)
+
+    def list_events(self) -> list[EventRecord]:
+        return list(self.events.values())
 
     def list_audit(self, lead_id: str | None = None) -> list[AuditEntry]:
         if lead_id is None:

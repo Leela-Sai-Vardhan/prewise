@@ -213,6 +213,7 @@ class HumanOutcome(str, Enum):
     ACCEPTED = "accepted"
     REJECTED = "rejected"
     NO_RESPONSE = "no_response"
+    RESOLVED = "resolved"
 
 
 class ClaimRequest(BaseModel):
@@ -222,6 +223,24 @@ class ClaimRequest(BaseModel):
 class OutcomeRequest(BaseModel):
     reviewer: str = Field(min_length=1, max_length=100)
     outcome: HumanOutcome
+    reason: str | None = Field(default=None, max_length=500)
+
+
+class AssignRequest(BaseModel):
+    reviewer: str = Field(min_length=1, max_length=100)
+    assignee: str = Field(min_length=1, max_length=100)
+
+
+class CorrectionRequest(BaseModel):
+    reviewer: str = Field(min_length=1, max_length=100)
+    score: ScoreLabel | None = None
+    points: int | None = Field(default=None, ge=0, le=100)
+    reason: str | None = Field(default=None, max_length=500)
+    notes: str | None = Field(default=None, max_length=500)
+
+
+class RequalifyRequest(BaseModel):
+    reviewer: str = Field(min_length=1, max_length=100)
 
 
 class TickResult(BaseModel):
@@ -298,3 +317,171 @@ class FastForwardRequest(BaseModel):
 class ClockResult(BaseModel):
     now: datetime
     offset_hours: float
+
+
+class AuditPage(BaseModel):
+    items: list[AuditView] = Field(default_factory=list)
+    total: int = 0
+    limit: int = 50
+    offset: int = 0
+
+
+class ReviewQueueItem(BaseModel):
+    lead: LeadRecord
+    categories: list[str] = Field(default_factory=list)
+    primary_category: str
+    summary: str
+    last_message: str | None = None
+    awaiting_since: datetime
+
+
+class ReviewCategoryCount(BaseModel):
+    key: str
+    label: str
+    count: int
+
+
+class ReviewQueue(BaseModel):
+    items: list[ReviewQueueItem] = Field(default_factory=list)
+    total: int = 0
+    categories: list[ReviewCategoryCount] = Field(default_factory=list)
+
+
+class MetricKpi(BaseModel):
+    key: str
+    label: str
+    value: float | int | None = None
+    display: str
+    unit: str | None = None
+    formula: str
+    description: str = ""
+
+
+class DistributionItem(BaseModel):
+    key: str
+    label: str
+    count: int
+    extra: dict[str, Any] = Field(default_factory=dict)
+
+
+class FunnelStage(BaseModel):
+    key: str
+    label: str
+    count: int
+    rate: float | None = None
+
+
+class TimeBucket(BaseModel):
+    bucket: datetime
+    label: str
+    leads: int = 0
+    hot: int = 0
+    warm: int = 0
+    cold: int = 0
+    inbound_messages: int = 0
+    outbound_messages: int = 0
+
+
+class DateRange(BaseModel):
+    start: datetime
+    end: datetime
+    granularity: Literal["hour", "day"]
+    timezone: str = "UTC"
+
+
+class LatencyStats(BaseModel):
+    count: int = 0
+    mean_ms: float | None = None
+    p50_ms: float | None = None
+    p95_ms: float | None = None
+    max_ms: float | None = None
+
+
+class AiUsage(BaseModel):
+    calls: int = 0
+    input_tokens: int = 0
+    output_tokens: int = 0
+    estimated_cost_usd: float = 0.0
+    input_usd_per_mtok: float = 0.1
+    output_usd_per_mtok: float = 0.4
+
+
+class MetricsOverview(BaseModel):
+    kpis: list[MetricKpi] = Field(default_factory=list)
+    trend: list[TimeBucket] = Field(default_factory=list)
+    score_distribution: list[DistributionItem] = Field(default_factory=list)
+    source_distribution: list[DistributionItem] = Field(default_factory=list)
+    funnel: list[FunnelStage] = Field(default_factory=list)
+    recent_activity: list[ActivityView] = Field(default_factory=list)
+    recent_executions: list[AuditView] = Field(default_factory=list)
+    review_alerts: list[ReviewQueueItem] = Field(default_factory=list)
+
+
+class MetricsAnalytics(BaseModel):
+    kpis: list[MetricKpi] = Field(default_factory=list)
+    trend: list[TimeBucket] = Field(default_factory=list)
+    score_distribution: list[DistributionItem] = Field(default_factory=list)
+    source_distribution: list[DistributionItem] = Field(default_factory=list)
+    status_distribution: list[DistributionItem] = Field(default_factory=list)
+    routing_distribution: list[DistributionItem] = Field(default_factory=list)
+    channel_distribution: list[DistributionItem] = Field(default_factory=list)
+    funnel: list[FunnelStage] = Field(default_factory=list)
+    latency: LatencyStats = Field(default_factory=LatencyStats)
+    usage: AiUsage = Field(default_factory=AiUsage)
+
+
+class MetricsResponse(BaseModel):
+    range: DateRange
+    generated_at: datetime
+    overview: MetricsOverview
+    analytics: MetricsAnalytics
+
+
+class AutomationCounts(BaseModel):
+    webhook_events_total: int = 0
+    webhook_events_processed: int = 0
+    webhook_events_failed: int = 0
+    messages_inbound: int = 0
+    messages_outbound: int = 0
+    messages_failed: int = 0
+    audit_entries: int = 0
+    ai_calls: int = 0
+    errors_pending: int = 0
+
+
+class AutomationStage(BaseModel):
+    key: str
+    label: str
+    status: Literal["ok", "attention", "idle", "unconfigured"]
+    summary: str
+    count: int = 0
+    errors: int = 0
+
+
+class CapabilityFlags(BaseModel):
+    email_delivery_configured: bool
+    calcom_configured: bool
+    manual_retry_supported: bool = False
+    note: str
+
+
+class ErrorQueueItem(BaseModel):
+    stage: str
+    payload: dict[str, Any] = Field(default_factory=dict)
+    attempts: int
+    last_error: str
+    next_retry_at: datetime
+    state: str
+    created_at: datetime
+
+
+class AutomationResponse(BaseModel):
+    range: DateRange
+    generated_at: datetime
+    capabilities: CapabilityFlags
+    counts: AutomationCounts
+    stages: list[AutomationStage] = Field(default_factory=list)
+    error_queue: list[ErrorQueueItem] = Field(default_factory=list)
+    message_status: list[DistributionItem] = Field(default_factory=list)
+    status_distribution: list[DistributionItem] = Field(default_factory=list)
+    recent_executions: list[AuditView] = Field(default_factory=list)

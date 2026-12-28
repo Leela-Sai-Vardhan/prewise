@@ -204,6 +204,15 @@ def test_supabase_repository_round_trip_workflow() -> None:
     assert audit[0].event_id == str(fake.tables["webhook_events"][0]["id"])
     assert isinstance(audit[0].created_at, datetime)
 
+    assert len(repo.list_all_messages()) == 2
+    assert [activity.type for activity in repo.list_all_activities()] == [a.type for a in activities]
+    events = repo.list_events()
+    assert len(events) == 1
+    assert events[0].state == "processed"
+    assert events[0].source == "website"
+    assert isinstance(events[0].created_at, datetime)
+    assert isinstance(events[0].processed_at, datetime)
+
     duplicate_event = pipeline.process(payload)
     assert duplicate_event.duplicate_event is True
     assert len(fake.tables["webhook_events"]) == 1

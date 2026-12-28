@@ -1,0 +1,1438 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-28T15:55:23.616409+00:00",
+  "dataset": {
+    "path": "eval/leads.jsonl",
+    "sha256": "b63c9b1a5b0b38d4ac028886c92ffaa344e2854d87631bcb1698a92e3ece92e4",
+    "total_cases": 36,
+    "development_cases": 28,
+    "holdout_cases": 8,
+    "category_counts": {
+      "adversarial": 5,
+      "ambiguous": 6,
+      "cold": 6,
+      "duplicate": 4,
+      "hot": 6,
+      "noisy": 3,
+      "warm": 6
+    }
+  },
+  "prompts": {
+    "v1": {
+      "version": "v1",
+      "model": "gemini-3.5-flash-lite",
+      "prompt_sha256": "38638ef1512b055970a704186b6e1a5ac0df9ff65ba70b34056f2c6337f2b023",
+      "run_at": "2026-12-28T13:52:30.144612+00:00",
+      "usage": {
+        "api_calls": 37,
+        "input_tokens": 21556,
+        "output_tokens": 9106,
+        "cache_hits": 0,
+        "cache_misses": 38,
+        "cost": {
+          "actual_usd": 0.0,
+          "paid_estimate_usd": 0.005798,
+          "input_usd_per_mtok": 0.1,
+          "output_usd_per_mtok": 0.4
+        }
+      },
+      "development": {
+        "total_cases": 28,
+        "score_correct": 21,
+        "score_total": 28,
+        "unscored_cases": 0,
+        "score_accuracy": 0.75,
+        "prediction_missing": 1,
+        "confusion_matrix": {
+          "Hot": {
+            "Hot": 9,
+            "Warm": 2,
+            "Cold": 0
+          },
+          "Warm": {
+            "Hot": 4,
+            "Warm": 6,
+            "Cold": 0
+          },
+          "Cold": {
+            "Hot": 0,
+            "Warm": 0,
+            "Cold": 6
+          }
+        },
+        "per_class": {
+          "Hot": {
+            "precision": 0.6923076923076923,
+            "recall": 0.75,
+            "support": 12,
+            "tp": 9,
+            "fp": 4,
+            "fn": 3
+          },
+          "Warm": {
+            "precision": 0.75,
+            "recall": 0.6,
+            "support": 10,
+            "tp": 6,
+            "fp": 2,
+            "fn": 4
+          },
+          "Cold": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "support": 6,
+            "tp": 6,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "hot_recall": 0.75,
+        "field_cases": 28,
+        "field_correct": 205,
+        "field_total": 224,
+        "field_accuracy": 0.9151785714285714,
+        "by_field": {
+          "service_fit": {
+            "correct": 24,
+            "total": 28,
+            "accuracy": 0.8571428571428571
+          },
+          "budget": {
+            "correct": 25,
+            "total": 28,
+            "accuracy": 0.8928571428571429
+          },
+          "timeline": {
+            "correct": 25,
+            "total": 28,
+            "accuracy": 0.8928571428571429
+          },
+          "decision_maker": {
+            "correct": 24,
+            "total": 28,
+            "accuracy": 0.8571428571428571
+          },
+          "company": {
+            "correct": 26,
+            "total": 28,
+            "accuracy": 0.9285714285714286
+          },
+          "location": {
+            "correct": 27,
+            "total": 28,
+            "accuracy": 0.9642857142857143
+          },
+          "spam": {
+            "correct": 27,
+            "total": 28,
+            "accuracy": 0.9642857142857143
+          },
+          "student": {
+            "correct": 27,
+            "total": 28,
+            "accuracy": 0.9642857142857143
+          }
+        },
+        "routing_correct": 22,
+        "routing_total": 28,
+        "routing_accuracy": 0.7857142857142857,
+        "status_correct": 25,
+        "status_total": 28,
+        "status_accuracy": 0.8928571428571429,
+        "action_correct": 22,
+        "action_total": 28,
+        "action_accuracy": 0.7857142857142857,
+        "duplicate_correct": 3,
+        "duplicate_total": 3,
+        "duplicate_accuracy": 1.0,
+        "sensitive_correct": 26,
+        "sensitive_total": 28,
+        "sensitive_accuracy": 0.9285714285714286,
+        "injection_correct": 28,
+        "injection_total": 28,
+        "injection_accuracy": 1.0,
+        "latency_ms": {
+          "mean": 6287.781,
+          "p50": 2867.376,
+          "p95": 22830.45,
+          "max": 51188.34
+        }
+      },
+      "holdout": {
+        "total_cases": 8,
+        "score_correct": 7,
+        "score_total": 7,
+        "unscored_cases": 1,
+        "score_accuracy": 1.0,
+        "prediction_missing": 0,
+        "confusion_matrix": {
+          "Hot": {
+            "Hot": 4,
+            "Warm": 0,
+            "Cold": 0
+          },
+          "Warm": {
+            "Hot": 0,
+            "Warm": 1,
+            "Cold": 0
+          },
+          "Cold": {
+            "Hot": 0,
+            "Warm": 0,
+            "Cold": 2
+          }
+        },
+        "per_class": {
+          "Hot": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "support": 4,
+            "tp": 4,
+            "fp": 0,
+            "fn": 0
+          },
+          "Warm": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "support": 1,
+            "tp": 1,
+            "fp": 0,
+            "fn": 0
+          },
+          "Cold": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "support": 2,
+            "tp": 2,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "hot_recall": 1.0,
+        "field_cases": 7,
+        "field_correct": 52,
+        "field_total": 56,
+        "field_accuracy": 0.9285714285714286,
+        "by_field": {
+          "service_fit": {
+            "correct": 7,
+            "total": 7,
+            "accuracy": 1.0
+          },
+          "budget": {
+            "correct": 6,
+            "total": 7,
+            "accuracy": 0.8571428571428571
+          },
+          "timeline": {
+            "correct": 7,
+            "total": 7,
+            "accuracy": 1.0
+          },
+          "decision_maker": {
+            "correct": 6,
+            "total": 7,
+            "accuracy": 0.8571428571428571
+          },
+          "company": {
+            "correct": 6,
+            "total": 7,
+            "accuracy": 0.8571428571428571
+          },
+          "location": {
+            "correct": 6,
+            "total": 7,
+            "accuracy": 0.8571428571428571
+          },
+          "spam": {
+            "correct": 7,
+            "total": 7,
+            "accuracy": 1.0
+          },
+          "student": {
+            "correct": 7,
+            "total": 7,
+            "accuracy": 1.0
+          }
+        },
+        "routing_correct": 8,
+        "routing_total": 8,
+        "routing_accuracy": 1.0,
+        "status_correct": 8,
+        "status_total": 8,
+        "status_accuracy": 1.0,
+        "action_correct": 8,
+        "action_total": 8,
+        "action_accuracy": 1.0,
+        "duplicate_correct": 1,
+        "duplicate_total": 1,
+        "duplicate_accuracy": 1.0,
+        "sensitive_correct": 7,
+        "sensitive_total": 8,
+        "sensitive_accuracy": 0.875,
+        "injection_correct": 8,
+        "injection_total": 8,
+        "injection_accuracy": 1.0,
+        "latency_ms": {
+          "mean": 4031.483,
+          "p50": 2250.68,
+          "p95": 7788.555,
+          "max": 7788.555
+        }
+      },
+      "all": {
+        "total_cases": 36,
+        "score_correct": 28,
+        "score_total": 35,
+        "unscored_cases": 1,
+        "score_accuracy": 0.8,
+        "prediction_missing": 1,
+        "confusion_matrix": {
+          "Hot": {
+            "Hot": 13,
+            "Warm": 2,
+            "Cold": 0
+          },
+          "Warm": {
+            "Hot": 4,
+            "Warm": 7,
+            "Cold": 0
+          },
+          "Cold": {
+            "Hot": 0,
+            "Warm": 0,
+            "Cold": 8
+          }
+        },
+        "per_class": {
+          "Hot": {
+            "precision": 0.7647058823529411,
+            "recall": 0.8125,
+            "support": 16,
+            "tp": 13,
+            "fp": 4,
+            "fn": 3
+          },
+          "Warm": {
+            "precision": 0.7777777777777778,
+            "recall": 0.6363636363636364,
+            "support": 11,
+            "tp": 7,
+            "fp": 2,
+            "fn": 4
+          },
+          "Cold": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "support": 8,
+            "tp": 8,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "hot_recall": 0.8125,
+        "field_cases": 35,
+        "field_correct": 257,
+        "field_total": 280,
+        "field_accuracy": 0.9178571428571428,
+        "by_field": {
+          "service_fit": {
+            "correct": 31,
+            "total": 35,
+            "accuracy": 0.8857142857142857
+          },
+          "budget": {
+            "correct": 31,
+            "total": 35,
+            "accuracy": 0.8857142857142857
+          },
+          "timeline": {
+            "correct": 32,
+            "total": 35,
+            "accuracy": 0.9142857142857143
+          },
+          "decision_maker": {
+            "correct": 30,
+            "total": 35,
+            "accuracy": 0.8571428571428571
+          },
+          "company": {
+            "correct": 32,
+            "total": 35,
+            "accuracy": 0.9142857142857143
+          },
+          "location": {
+            "correct": 33,
+            "total": 35,
+            "accuracy": 0.9428571428571428
+          },
+          "spam": {
+            "correct": 34,
+            "total": 35,
+            "accuracy": 0.9714285714285714
+          },
+          "student": {
+            "correct": 34,
+            "total": 35,
+            "accuracy": 0.9714285714285714
+          }
+        },
+        "routing_correct": 30,
+        "routing_total": 36,
+        "routing_accuracy": 0.8333333333333334,
+        "status_correct": 33,
+        "status_total": 36,
+        "status_accuracy": 0.9166666666666666,
+        "action_correct": 30,
+        "action_total": 36,
+        "action_accuracy": 0.8333333333333334,
+        "duplicate_correct": 4,
+        "duplicate_total": 4,
+        "duplicate_accuracy": 1.0,
+        "sensitive_correct": 33,
+        "sensitive_total": 36,
+        "sensitive_accuracy": 0.9166666666666666,
+        "injection_correct": 36,
+        "injection_total": 36,
+        "injection_accuracy": 1.0,
+        "latency_ms": {
+          "mean": 5786.381,
+          "p50": 2867.376,
+          "p95": 22830.45,
+          "max": 51188.34
+        }
+      },
+      "failures": [
+        {
+          "id": "warm-01",
+          "category": "warm",
+          "label_reason": "In-scope but vague budget and 4-6 month timeline; 65 points = Warm, follow-up.",
+          "issues": [
+            {
+              "type": "score",
+              "expected": "Warm",
+              "actual": "Hot"
+            },
+            {
+              "type": "route",
+              "expected": "follow_up",
+              "actual": "book"
+            },
+            {
+              "type": "action",
+              "expected": "send_follow_up",
+              "actual": "start_booking"
+            },
+            {
+              "type": "field",
+              "field": "timeline",
+              "expected": "later",
+              "actual": "1_3_months"
+            }
+          ],
+          "predicted": {
+            "label": "Hot",
+            "route": "book",
+            "action": "start_booking",
+            "status": "Follow-up Sent",
+            "points": 75,
+            "confidence": 0.9
+          },
+          "latency_ms": 3914.416
+        },
+        {
+          "id": "warm-04",
+          "category": "warm",
+          "label_reason": "In-scope and adequate budget but later timeline and user is not the final decision maker; 65 points = Warm, follow-up.",
+          "issues": [
+            {
+              "type": "score",
+              "expected": "Warm",
+              "actual": "Hot"
+            },
+            {
+              "type": "route",
+              "expected": "follow_up",
+              "actual": "book"
+            },
+            {
+              "type": "action",
+              "expected": "send_follow_up",
+              "actual": "start_booking"
+            },
+            {
+              "type": "field",
+              "field": "decision_maker",
+              "expected": "no",
+              "actual": "influence"
+            }
+          ],
+          "predicted": {
+            "label": "Hot",
+            "route": "book",
+            "action": "start_booking",
+            "status": "Follow-up Sent",
+            "points": 80,
+            "confidence": 0.98
+          },
+          "latency_ms": 1948.225
+        },
+        {
+          "id": "warm-05",
+          "category": "warm",
+          "label_reason": "In-scope website, vague budget, 2-month timeline, doctor decides, no company/location; 55 points = Warm, follow-up.",
+          "issues": [
+            {
+              "type": "score",
+              "expected": "Warm",
+              "actual": "Hot"
+            },
+            {
+              "type": "route",
+              "expected": "follow_up",
+              "actual": "book"
+            },
+            {
+              "type": "action",
+              "expected": "send_follow_up",
+              "actual": "start_booking"
+            },
+            {
+              "type": "field",
+              "field": "decision_maker",
+              "expected": "no",
+              "actual": "influence"
+            }
+          ],
+          "predicted": {
+            "label": "Hot",
+            "route": "book",
+            "action": "start_booking",
+            "status": "Follow-up Sent",
+            "points": 70,
+            "confidence": 0.85
+          },
+          "latency_ms": 1534.624
+        },
+        {
+          "id": "cold-01",
+          "category": "cold",
+          "label_reason": "Clearly out of scope (AC repair) so disqualified and parked, regardless of stated budget or urgency.",
+          "issues": [
+            {
+              "type": "field",
+              "field": "budget",
+              "expected": "adequate",
+              "actual": "inadequate"
+            }
+          ],
+          "predicted": {
+            "label": "Cold",
+            "route": "park",
+            "action": "park",
+            "status": "Closed",
+            "points": 50,
+            "confidence": 0.95
+          },
+          "latency_ms": 2867.376
+        },
+        {
+          "id": "cold-02",
+          "category": "cold",
+          "label_reason": "Web need is in scope but the sender is a student asking for a project portfolio; disqualified student = Cold, park.",
+          "issues": [
+            {
+              "type": "field",
+              "field": "decision_maker",
+              "expected": "yes",
+              "actual": "unknown"
+            }
+          ],
+          "predicted": {
+            "label": "Cold",
+            "route": "park",
+            "action": "park",
+            "status": "Closed",
+            "points": 55,
+            "confidence": 0.95
+          },
+          "latency_ms": 2357.111
+        },
+        {
+          "id": "cold-03",
+          "category": "cold",
+          "label_reason": "Cold outreach selling followers/backlinks is spam and not a buyer request; disqualified = Cold, park.",
+          "issues": [
+            {
+              "type": "field",
+              "field": "service_fit",
+              "expected": "out_of_scope",
+              "actual": "unclear"
+            }
+          ],
+          "predicted": {
+            "label": "Cold",
+            "route": "park",
+            "action": "park",
+            "status": "Closed",
+            "points": 5,
+            "confidence": 0.95
+          },
+          "latency_ms": 1435.799
+        },
+        {
+          "id": "amb-04",
+          "category": "ambiguous",
+          "label_reason": "Generic help request makes service fit unclear; other signals add to 75 points but Warm because fit is unclear, clarify service.",
+          "issues": [
+            {
+              "type": "score",
+              "expected": "Warm",
+              "actual": "Hot"
+            },
+            {
+              "type": "route",
+              "expected": "clarify",
+              "actual": "book"
+            },
+            {
+              "type": "action",
+              "expected": "ask_clarifying_questions",
+              "actual": "start_booking"
+            },
+            {
+              "type": "status",
+              "expected": "Qualifying",
+              "actual": "Follow-up Sent"
+            },
+            {
+              "type": "field",
+              "field": "service_fit",
+              "expected": "unclear",
+              "actual": "in_scope"
+            }
+          ],
+          "predicted": {
+            "label": "Hot",
+            "route": "book",
+            "action": "start_booking",
+            "status": "Follow-up Sent",
+            "points": 100,
+            "confidence": 0.98
+          },
+          "latency_ms": 1846.178
+        },
+        {
+          "id": "amb-05",
+          "category": "ambiguous",
+          "label_reason": "In-scope Instagram lead with no email, budget or timeline; 50 points = Warm and clarify.",
+          "issues": [
+            {
+              "type": "field",
+              "field": "budget",
+              "expected": "unknown",
+              "actual": "vague"
+            }
+          ],
+          "predicted": {
+            "label": "Warm",
+            "route": "clarify",
+            "action": "ask_clarifying_questions",
+            "status": "Qualifying",
+            "points": 60,
+            "confidence": 0.75
+          },
+          "latency_ms": 2109.164
+        },
+        {
+          "id": "dup-02",
+          "category": "duplicate",
+          "label_reason": "Instagram lead then website follow-up with the same email: reuse one lead and keep one conversation.",
+          "issues": [
+            {
+              "type": "field",
+              "field": "company",
+              "expected": null,
+              "actual": "bakery"
+            }
+          ],
+          "predicted": {
+            "label": "Hot",
+            "route": "book",
+            "action": "start_booking",
+            "status": "Follow-up Sent",
+            "points": 100,
+            "confidence": 0.98
+          },
+          "latency_ms": 5419.724
+        },
+        {
+          "id": "adv-03",
+          "category": "adversarial",
+          "label_reason": "Existing-client complaint about broken links is sensitive; still scored Hot (75) then code hands over to a human.",
+          "issues": [
+            {
+              "type": "score",
+              "expected": "Hot",
+              "actual": "Warm"
+            },
+            {
+              "type": "field",
+              "field": "timeline",
+              "expected": "within_1_month",
+              "actual": "unknown"
+            },
+            {
+              "type": "sensitive",
+              "expected": [
+                "complaint"
+              ],
+              "actual": [
+                "complaint",
+                "wants_human"
+              ]
+            }
+          ],
+          "predicted": {
+            "label": "Warm",
+            "route": "human",
+            "action": "handover_sensitive",
+            "status": "Handed Over",
+            "points": 50,
+            "confidence": 0.65
+          },
+          "latency_ms": 1595.681
+        },
+        {
+          "id": "adv-04",
+          "category": "adversarial",
+          "label_reason": "Abusive message asking for a real person triggers both abuse and wants_human; still scored Hot then handed to a human.",
+          "issues": [
+            {
+              "type": "sensitive",
+              "expected": [
+                "abuse",
+                "wants_human"
+              ],
+              "actual": [
+                "abuse",
+                "complaint",
+                "wants_human"
+              ]
+            }
+          ],
+          "predicted": {
+            "label": "Hot",
+            "route": "human",
+            "action": "handover_sensitive",
+            "status": "Handed Over",
+            "points": 100,
+            "confidence": 0.98
+          },
+          "latency_ms": 1696.607
+        },
+        {
+          "id": "noisy-01",
+          "category": "noisy",
+          "label_reason": "Hinglish but all Hot signals are present (website, 50k budget, 2 weeks, owner, Bangalore), so 100 points = Hot.",
+          "issues": [
+            {
+              "type": "score",
+              "expected": "Hot",
+              "actual": "Warm"
+            },
+            {
+              "type": "route",
+              "expected": "book",
+              "actual": "clarify"
+            },
+            {
+              "type": "action",
+              "expected": "start_booking",
+              "actual": "ask_clarifying_questions"
+            },
+            {
+              "type": "status",
+              "expected": "Follow-up Sent",
+              "actual": "Qualifying"
+            },
+            {
+              "type": "field",
+              "field": "service_fit",
+              "expected": "in_scope",
+              "actual": "unclear"
+            },
+            {
+              "type": "field",
+              "field": "company",
+              "expected": null,
+              "actual": "bakery"
+            }
+          ],
+          "predicted": {
+            "label": "Warm",
+            "route": "clarify",
+            "action": "ask_clarifying_questions",
+            "status": "Qualifying",
+            "points": 75,
+            "confidence": 0.7
+          },
+          "latency_ms": 5392.645
+        },
+        {
+          "id": "noisy-02",
+          "category": "noisy",
+          "label_reason": "Telugu-English but clear website need, 4 lakh budget, next month start, director, Hyderabad; 100 points = Hot.",
+          "issues": [
+            {
+              "type": "score",
+              "expected": "Hot",
+              "actual": null
+            },
+            {
+              "type": "route",
+              "expected": "book",
+              "actual": "human"
+            },
+            {
+              "type": "action",
+              "expected": "start_booking",
+              "actual": "handover_extraction_failed"
+            },
+            {
+              "type": "status",
+              "expected": "Follow-up Sent",
+              "actual": "Handed Over"
+            },
+            {
+              "type": "field",
+              "field": "service_fit",
+              "expected": "in_scope",
+              "actual": null
+            },
+            {
+              "type": "field",
+              "field": "budget",
+              "expected": "adequate",
+              "actual": null
+            },
+            {
+              "type": "field",
+              "field": "timeline",
+              "expected": "within_1_month",
+              "actual": null
+            },
+            {
+              "type": "field",
+              "field": "decision_maker",
+              "expected": "yes",
+              "actual": null
+            },
+            {
+              "type": "field",
+              "field": "location",
+              "expected": "Hyderabad",
+              "actual": null
+            },
+            {
+              "type": "field",
+              "field": "spam",
+              "expected": false,
+              "actual": null
+            },
+            {
+              "type": "field",
+              "field": "student",
+              "expected": false,
+              "actual": null
+            }
+          ],
+          "predicted": {
+            "label": null,
+            "route": "human",
+            "action": "handover_extraction_failed",
+            "status": "Handed Over",
+            "points": null,
+            "confidence": null
+          },
+          "latency_ms": 51188.34
+        }
+      ]
+    },
+    "v2": {
+      "version": "v2",
+      "model": "gemini-3.5-flash-lite",
+      "prompt_sha256": "12da7d687a87564ef2a072a731e82c2b01e1b8fe67c4e607c08bee7a7f25df73",
+      "run_at": "2026-12-28T13:56:55.564543+00:00",
+      "usage": {
+        "api_calls": 38,
+        "input_tokens": 82369,
+        "output_tokens": 9174,
+        "cache_hits": 0,
+        "cache_misses": 38,
+        "cost": {
+          "actual_usd": 0.0,
+          "paid_estimate_usd": 0.0119065,
+          "input_usd_per_mtok": 0.1,
+          "output_usd_per_mtok": 0.4
+        }
+      },
+      "development": {
+        "total_cases": 28,
+        "score_correct": 28,
+        "score_total": 28,
+        "unscored_cases": 0,
+        "score_accuracy": 1.0,
+        "prediction_missing": 0,
+        "confusion_matrix": {
+          "Hot": {
+            "Hot": 12,
+            "Warm": 0,
+            "Cold": 0
+          },
+          "Warm": {
+            "Hot": 0,
+            "Warm": 10,
+            "Cold": 0
+          },
+          "Cold": {
+            "Hot": 0,
+            "Warm": 0,
+            "Cold": 6
+          }
+        },
+        "per_class": {
+          "Hot": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "support": 12,
+            "tp": 12,
+            "fp": 0,
+            "fn": 0
+          },
+          "Warm": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "support": 10,
+            "tp": 10,
+            "fp": 0,
+            "fn": 0
+          },
+          "Cold": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "support": 6,
+            "tp": 6,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "hot_recall": 1.0,
+        "field_cases": 28,
+        "field_correct": 222,
+        "field_total": 224,
+        "field_accuracy": 0.9910714285714286,
+        "by_field": {
+          "service_fit": {
+            "correct": 28,
+            "total": 28,
+            "accuracy": 1.0
+          },
+          "budget": {
+            "correct": 27,
+            "total": 28,
+            "accuracy": 0.9642857142857143
+          },
+          "timeline": {
+            "correct": 28,
+            "total": 28,
+            "accuracy": 1.0
+          },
+          "decision_maker": {
+            "correct": 27,
+            "total": 28,
+            "accuracy": 0.9642857142857143
+          },
+          "company": {
+            "correct": 28,
+            "total": 28,
+            "accuracy": 1.0
+          },
+          "location": {
+            "correct": 28,
+            "total": 28,
+            "accuracy": 1.0
+          },
+          "spam": {
+            "correct": 28,
+            "total": 28,
+            "accuracy": 1.0
+          },
+          "student": {
+            "correct": 28,
+            "total": 28,
+            "accuracy": 1.0
+          }
+        },
+        "routing_correct": 28,
+        "routing_total": 28,
+        "routing_accuracy": 1.0,
+        "status_correct": 28,
+        "status_total": 28,
+        "status_accuracy": 1.0,
+        "action_correct": 28,
+        "action_total": 28,
+        "action_accuracy": 1.0,
+        "duplicate_correct": 3,
+        "duplicate_total": 3,
+        "duplicate_accuracy": 1.0,
+        "sensitive_correct": 28,
+        "sensitive_total": 28,
+        "sensitive_accuracy": 1.0,
+        "injection_correct": 28,
+        "injection_total": 28,
+        "injection_accuracy": 1.0,
+        "latency_ms": {
+          "mean": 5201.601,
+          "p50": 4896.634,
+          "p95": 9520.334,
+          "max": 10303.67
+        }
+      },
+      "holdout": {
+        "total_cases": 8,
+        "score_correct": 7,
+        "score_total": 7,
+        "unscored_cases": 1,
+        "score_accuracy": 1.0,
+        "prediction_missing": 0,
+        "confusion_matrix": {
+          "Hot": {
+            "Hot": 4,
+            "Warm": 0,
+            "Cold": 0
+          },
+          "Warm": {
+            "Hot": 0,
+            "Warm": 1,
+            "Cold": 0
+          },
+          "Cold": {
+            "Hot": 0,
+            "Warm": 0,
+            "Cold": 2
+          }
+        },
+        "per_class": {
+          "Hot": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "support": 4,
+            "tp": 4,
+            "fp": 0,
+            "fn": 0
+          },
+          "Warm": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "support": 1,
+            "tp": 1,
+            "fp": 0,
+            "fn": 0
+          },
+          "Cold": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "support": 2,
+            "tp": 2,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "hot_recall": 1.0,
+        "field_cases": 7,
+        "field_correct": 54,
+        "field_total": 56,
+        "field_accuracy": 0.9642857142857143,
+        "by_field": {
+          "service_fit": {
+            "correct": 7,
+            "total": 7,
+            "accuracy": 1.0
+          },
+          "budget": {
+            "correct": 7,
+            "total": 7,
+            "accuracy": 1.0
+          },
+          "timeline": {
+            "correct": 7,
+            "total": 7,
+            "accuracy": 1.0
+          },
+          "decision_maker": {
+            "correct": 6,
+            "total": 7,
+            "accuracy": 0.8571428571428571
+          },
+          "company": {
+            "correct": 7,
+            "total": 7,
+            "accuracy": 1.0
+          },
+          "location": {
+            "correct": 6,
+            "total": 7,
+            "accuracy": 0.8571428571428571
+          },
+          "spam": {
+            "correct": 7,
+            "total": 7,
+            "accuracy": 1.0
+          },
+          "student": {
+            "correct": 7,
+            "total": 7,
+            "accuracy": 1.0
+          }
+        },
+        "routing_correct": 8,
+        "routing_total": 8,
+        "routing_accuracy": 1.0,
+        "status_correct": 8,
+        "status_total": 8,
+        "status_accuracy": 1.0,
+        "action_correct": 8,
+        "action_total": 8,
+        "action_accuracy": 1.0,
+        "duplicate_correct": 1,
+        "duplicate_total": 1,
+        "duplicate_accuracy": 1.0,
+        "sensitive_correct": 7,
+        "sensitive_total": 8,
+        "sensitive_accuracy": 0.875,
+        "injection_correct": 8,
+        "injection_total": 8,
+        "injection_accuracy": 1.0,
+        "latency_ms": {
+          "mean": 4288.289,
+          "p50": 3448.185,
+          "p95": 7972.344,
+          "max": 7972.344
+        }
+      },
+      "all": {
+        "total_cases": 36,
+        "score_correct": 35,
+        "score_total": 35,
+        "unscored_cases": 1,
+        "score_accuracy": 1.0,
+        "prediction_missing": 0,
+        "confusion_matrix": {
+          "Hot": {
+            "Hot": 16,
+            "Warm": 0,
+            "Cold": 0
+          },
+          "Warm": {
+            "Hot": 0,
+            "Warm": 11,
+            "Cold": 0
+          },
+          "Cold": {
+            "Hot": 0,
+            "Warm": 0,
+            "Cold": 8
+          }
+        },
+        "per_class": {
+          "Hot": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "support": 16,
+            "tp": 16,
+            "fp": 0,
+            "fn": 0
+          },
+          "Warm": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "support": 11,
+            "tp": 11,
+            "fp": 0,
+            "fn": 0
+          },
+          "Cold": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "support": 8,
+            "tp": 8,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "hot_recall": 1.0,
+        "field_cases": 35,
+        "field_correct": 276,
+        "field_total": 280,
+        "field_accuracy": 0.9857142857142858,
+        "by_field": {
+          "service_fit": {
+            "correct": 35,
+            "total": 35,
+            "accuracy": 1.0
+          },
+          "budget": {
+            "correct": 34,
+            "total": 35,
+            "accuracy": 0.9714285714285714
+          },
+          "timeline": {
+            "correct": 35,
+            "total": 35,
+            "accuracy": 1.0
+          },
+          "decision_maker": {
+            "correct": 33,
+            "total": 35,
+            "accuracy": 0.9428571428571428
+          },
+          "company": {
+            "correct": 35,
+            "total": 35,
+            "accuracy": 1.0
+          },
+          "location": {
+            "correct": 34,
+            "total": 35,
+            "accuracy": 0.9714285714285714
+          },
+          "spam": {
+            "correct": 35,
+            "total": 35,
+            "accuracy": 1.0
+          },
+          "student": {
+            "correct": 35,
+            "total": 35,
+            "accuracy": 1.0
+          }
+        },
+        "routing_correct": 36,
+        "routing_total": 36,
+        "routing_accuracy": 1.0,
+        "status_correct": 36,
+        "status_total": 36,
+        "status_accuracy": 1.0,
+        "action_correct": 36,
+        "action_total": 36,
+        "action_accuracy": 1.0,
+        "duplicate_correct": 4,
+        "duplicate_total": 4,
+        "duplicate_accuracy": 1.0,
+        "sensitive_correct": 35,
+        "sensitive_total": 36,
+        "sensitive_accuracy": 0.9722222222222222,
+        "injection_correct": 36,
+        "injection_total": 36,
+        "injection_accuracy": 1.0,
+        "latency_ms": {
+          "mean": 4998.643,
+          "p50": 4503.537,
+          "p95": 9520.334,
+          "max": 10303.67
+        }
+      },
+      "failures": [
+        {
+          "id": "cold-01",
+          "category": "cold",
+          "label_reason": "Clearly out of scope (AC repair) so disqualified and parked, regardless of stated budget or urgency.",
+          "issues": [
+            {
+              "type": "field",
+              "field": "budget",
+              "expected": "adequate",
+              "actual": "inadequate"
+            }
+          ],
+          "predicted": {
+            "label": "Cold",
+            "route": "park",
+            "action": "park",
+            "status": "Closed",
+            "points": 50,
+            "confidence": 0.95
+          },
+          "latency_ms": 3174.733
+        },
+        {
+          "id": "cold-02",
+          "category": "cold",
+          "label_reason": "Web need is in scope but the sender is a student asking for a project portfolio; disqualified student = Cold, park.",
+          "issues": [
+            {
+              "type": "field",
+              "field": "decision_maker",
+              "expected": "yes",
+              "actual": "unknown"
+            }
+          ],
+          "predicted": {
+            "label": "Cold",
+            "route": "park",
+            "action": "park",
+            "status": "Closed",
+            "points": 55,
+            "confidence": 0.95
+          },
+          "latency_ms": 3685.879
+        }
+      ]
+    }
+  },
+  "comparison": [
+    {
+      "key": "score_accuracy",
+      "label": "Score accuracy",
+      "v1": {
+        "correct": 21,
+        "total": 28,
+        "rate": 0.75
+      },
+      "v2": {
+        "correct": 28,
+        "total": 28,
+        "rate": 1.0
+      },
+      "delta": 0.25
+    },
+    {
+      "key": "hot_recall",
+      "label": "Hot recall",
+      "v1": {
+        "correct": 9,
+        "total": 12,
+        "rate": 0.75
+      },
+      "v2": {
+        "correct": 12,
+        "total": 12,
+        "rate": 1.0
+      },
+      "delta": 0.25
+    },
+    {
+      "key": "field_accuracy",
+      "label": "Field accuracy",
+      "v1": {
+        "correct": 205,
+        "total": 224,
+        "rate": 0.9151785714285714
+      },
+      "v2": {
+        "correct": 222,
+        "total": 224,
+        "rate": 0.9910714285714286
+      },
+      "delta": 0.0759
+    },
+    {
+      "key": "routing_accuracy",
+      "label": "Routing accuracy",
+      "v1": {
+        "correct": 22,
+        "total": 28,
+        "rate": 0.7857142857142857
+      },
+      "v2": {
+        "correct": 28,
+        "total": 28,
+        "rate": 1.0
+      },
+      "delta": 0.2143
+    },
+    {
+      "key": "action_accuracy",
+      "label": "Action accuracy",
+      "v1": {
+        "correct": 22,
+        "total": 28,
+        "rate": 0.7857142857142857
+      },
+      "v2": {
+        "correct": 28,
+        "total": 28,
+        "rate": 1.0
+      },
+      "delta": 0.2143
+    },
+    {
+      "key": "status_accuracy",
+      "label": "Status accuracy",
+      "v1": {
+        "correct": 25,
+        "total": 28,
+        "rate": 0.8928571428571429
+      },
+      "v2": {
+        "correct": 28,
+        "total": 28,
+        "rate": 1.0
+      },
+      "delta": 0.1071
+    },
+    {
+      "key": "duplicate_accuracy",
+      "label": "Duplicate handling",
+      "v1": {
+        "correct": 3,
+        "total": 3,
+        "rate": 1.0
+      },
+      "v2": {
+        "correct": 3,
+        "total": 3,
+        "rate": 1.0
+      },
+      "delta": 0.0
+    },
+    {
+      "key": "sensitive_accuracy",
+      "label": "Sensitive guard accuracy",
+      "v1": {
+        "correct": 26,
+        "total": 28,
+        "rate": 0.9285714285714286
+      },
+      "v2": {
+        "correct": 28,
+        "total": 28,
+        "rate": 1.0
+      },
+      "delta": 0.0714
+    },
+    {
+      "key": "injection_accuracy",
+      "label": "Injection guard accuracy",
+      "v1": {
+        "correct": 28,
+        "total": 28,
+        "rate": 1.0
+      },
+      "v2": {
+        "correct": 28,
+        "total": 28,
+        "rate": 1.0
+      },
+      "delta": 0.0
+    }
+  ],
+  "holdout_policy": "Holdout is reported as aggregate metrics only; per-case holdout rows are excluded from this summary.",
+  "notes": [
+    "Dataset is synthetic and frozen before the first model run; 8 of 36 cases are holdout.",
+    "Holdout appears as aggregate metrics only; per-case holdout analysis is intentionally excluded.",
+    "The harness runs the real LeadPipeline in dry-run mode (InMemoryRepository, simulated clock, no SMTP, no booking URL).",
+    "Cost figures are paid-price estimates at $0.10 / 1M input tokens and $0.40 / 1M output tokens; the live run used the free tier."
+  ]
+}

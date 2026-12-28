@@ -3,16 +3,19 @@ from __future__ import annotations
 import json
 import os
 import secrets
+from datetime import datetime
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 
+from api.analytics import AnalyticsService
 from api.calcom import process_calcom_event, verify_calcom_signature
 from api.dashboard import DashboardService
 from api.pipeline import LeadPipeline
-from api.review import InvalidReviewState, LeadNotFound, ReviewService
+from api.review import InvalidReviewState, LeadNotFound, RequalifyFailed, ReviewService
 from api.runtime import (
     DemoClock,
+    get_analytics_service,
     get_clock,
     get_dashboard_service,
     get_pipeline,
@@ -20,16 +23,23 @@ from api.runtime import (
     get_task_runner,
 )
 from api.schemas import (
+    AssignRequest,
+    AuditPage,
+    AutomationResponse,
     CalcomResult,
     ClaimRequest,
     ClockResult,
+    CorrectionRequest,
     FastForwardRequest,
     IngestRequest,
     LeadDetail,
     LeadRecord,
+    MetricsResponse,
     OutcomeRequest,
     PipelineDecision,
     ReplyRequest,
+    RequalifyRequest,
+    ReviewQueue,
     TickResult,
 )
 from api.tasks import TaskRunner
@@ -46,6 +56,7 @@ app.add_middleware(
     allow_origins=_cors_origins,
     allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["Content-Type", "X-Admin-Token", "X-Cron-Secret"],
+    expose_headers=["X-Total-Count"],
     allow_credentials=False,
 )
 
@@ -113,10 +124,95 @@ async def calcom_webhook(
 
 @app.get("/admin/leads", response_model=list[LeadRecord])
 def list_leads(
+    response: Response,
+    q: str | None = Query(default=None, max_length=200),
+    classification: str | None = Query(default=None),
+    source: str | None = Query(default=None),
+    status: str | None = Query(default=None),
+    confidence_min: float | None = Query(default=None, ge=0, le=1),
+    confidence_max: float | None = Query(default=None, ge=0, le=1),
+    date_from: datetime | None = Query(default=None, alias="from"),
+    date_to: datetime | None = Query(default=None, alias="to"),
+    sort: str = Query(default="updated_at"),
+    order: str = Query(default="desc"),
+    limit: int | None = Query(default=None, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
     _: None = Depends(require_admin),
     service: DashboardService = Depends(get_dashboard_service),
 ) -> list[LeadRecord]:
-    return service.list_leads()
+    try:
+        leads, total = service.query_leads(
+            q=q,
+            classification=classification,
+            source=source,
+            status=status,
+            confidence_min=confidence_min,
+            confidence_max=confidence_max,
+            date_from=date_from,
+            date_to=date_to,
+            sort=sort,
+            order=order,
+            limit=limit,
+            offset=offset,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    response.headers["X-Total-Count"] = str(total)
+    return leads
+
+
+@app.get("/admin/audit", response_model=AuditPage)
+def audit_log(
+    lead_id: str | None = Query(default=None),
+    action: str | None = Query(default=None),
+    model: str | None = Query(default=None),
+    prompt_version: str | None = Query(default=None),
+    date_from: datetime | None = Query(default=None, alias="from"),
+    date_to: datetime | None = Query(default=None, alias="to"),
+    limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
+    _: None = Depends(require_admin),
+    service: DashboardService = Depends(get_dashboard_service),
+) -> AuditPage:
+    try:
+        return service.audit_page(
+            lead_id=lead_id,
+            action=action,
+            model=model,
+            prompt_version=prompt_version,
+            date_from=date_from,
+            date_to=date_to,
+            limit=limit,
+            offset=offset,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.get("/admin/metrics", response_model=MetricsResponse)
+def metrics(
+    date_from: datetime | None = Query(default=None, alias="from"),
+    date_to: datetime | None = Query(default=None, alias="to"),
+    _: None = Depends(require_admin),
+    service: AnalyticsService = Depends(get_analytics_service),
+) -> MetricsResponse:
+    try:
+        return service.metrics(date_from, date_to)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.get("/admin/automation", response_model=AutomationResponse)
+def automation(
+    date_from: datetime | None = Query(default=None, alias="from"),
+    date_to: datetime | None = Query(default=None, alias="to"),
+    _: None = Depends(require_admin),
+    service: AnalyticsService = Depends(get_analytics_service),
+) -> AutomationResponse:
+    try:
+        return service.automation(date_from, date_to)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @app.get("/admin/leads/{lead_id}", response_model=LeadDetail)
@@ -152,6 +248,14 @@ def list_review(
     return service.list_review()
 
 
+@app.get("/admin/review/queue", response_model=ReviewQueue)
+def review_queue(
+    _: None = Depends(require_admin),
+    service: ReviewService = Depends(get_review_service),
+) -> ReviewQueue:
+    return service.queue()
+
+
 @app.post("/admin/leads/{lead_id}/claim", response_model=LeadRecord)
 def claim_lead(
     lead_id: str,
@@ -175,9 +279,56 @@ def resolve_lead(
     service: ReviewService = Depends(get_review_service),
 ) -> LeadRecord:
     try:
-        return service.resolve(lead_id, payload.reviewer, payload.outcome)
+        return service.resolve(lead_id, payload.reviewer, payload.outcome, payload.reason)
     except LeadNotFound as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except (InvalidReviewState, ValueError) as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@app.post("/admin/leads/{lead_id}/assign", response_model=LeadRecord)
+def assign_lead(
+    lead_id: str,
+    payload: AssignRequest,
+    _: None = Depends(require_admin),
+    service: ReviewService = Depends(get_review_service),
+) -> LeadRecord:
+    try:
+        return service.assign(lead_id, payload.reviewer, payload.assignee)
+    except LeadNotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except (InvalidReviewState, ValueError) as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@app.post("/admin/leads/{lead_id}/correct", response_model=LeadRecord)
+def correct_lead(
+    lead_id: str,
+    payload: CorrectionRequest,
+    _: None = Depends(require_admin),
+    service: ReviewService = Depends(get_review_service),
+) -> LeadRecord:
+    try:
+        return service.correct(lead_id, payload)
+    except LeadNotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except (InvalidReviewState, ValueError) as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@app.post("/admin/leads/{lead_id}/requalify", response_model=LeadRecord)
+def requalify_lead(
+    lead_id: str,
+    payload: RequalifyRequest,
+    _: None = Depends(require_admin),
+    service: ReviewService = Depends(get_review_service),
+) -> LeadRecord:
+    try:
+        return service.requalify(lead_id, payload.reviewer)
+    except LeadNotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except RequalifyFailed as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
     except (InvalidReviewState, ValueError) as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
 

@@ -5,21 +5,29 @@ from pathlib import Path
 WEB = Path(__file__).resolve().parent.parent / "web"
 
 
+def _scripts() -> str:
+    files = [WEB / "app.js", *sorted((WEB / "js").rglob("*.js"))]
+    return "\n".join(path.read_text(encoding="utf-8") for path in files)
+
+
 def test_web_assets_exist_and_index_links_them() -> None:
     html = (WEB / "index.html").read_text(encoding="utf-8")
     script = (WEB / "app.js").read_text(encoding="utf-8")
     styles = (WEB / "styles.css").read_text(encoding="utf-8")
     assert 'href="styles.css"' in html
     assert 'src="app.js"' in html
+    assert 'type="module"' in html
     assert "Prewise Lead Automation" in html
-    assert "leadsContainer" in html
-    assert "reviewContainer" in html
+    assert 'id="nav"' in html
+    assert 'id="view"' in html
+    assert 'id="drawer"' in html
+    assert 'id="modal"' in html
     assert len(script) > 1000
     assert len(styles) > 1000
 
 
 def test_web_renders_untrusted_data_safely_and_keeps_admin_token_in_memory() -> None:
-    script = (WEB / "app.js").read_text(encoding="utf-8")
+    script = _scripts()
     assert "innerHTML" not in script
     assert "outerHTML" not in script
     assert "insertAdjacentHTML" not in script
@@ -31,8 +39,43 @@ def test_web_renders_untrusted_data_safely_and_keeps_admin_token_in_memory() -> 
 
 
 def test_web_presets_cover_instagram_event_types_and_demo_controls() -> None:
-    script = (WEB / "app.js").read_text(encoding="utf-8")
+    script = _scripts()
     for event_type in ("instagram_dm", "instagram_comment", "instagram_lead_form"):
         assert event_type in script
     for endpoint in ("/webhooks/leads", "/admin/leads", "/admin/review", "/admin/tick", "/admin/clock/fast-forward"):
         assert endpoint in script
+
+
+def test_web_navigation_covers_all_console_pages() -> None:
+    scripts = _scripts()
+    for page_id, title in (
+        ("overview", "Overview"),
+        ("leads", "Leads"),
+        ("review", "Human Review"),
+        ("conversations", "Conversations"),
+        ("automation", "Automation"),
+        ("analytics", "Analytics"),
+        ("evaluation", "Evaluation"),
+        ("audit", "Audit Log"),
+        ("settings", "Settings"),
+        ("demo", "Demo & Capture"),
+    ):
+        assert f'id: "{page_id}"' in scripts
+        assert f'title: "{title}"' in scripts
+    for page in ("overview", "leads", "review", "conversations", "automation", "analytics", "evaluation", "audit", "settings", "demo"):
+        assert (WEB / "js" / "pages" / f"{page}.js").exists()
+    assert (WEB / "data" / "evaluation.json").exists()
+
+
+def test_web_dom_helpers_and_imports_are_safe() -> None:
+    core = (WEB / "js" / "core.js").read_text(encoding="utf-8")
+    assert "key.slice(2).toLowerCase()" in core
+    assert 'new URLSearchParams(location.search).get("api")' in core
+
+    scripts = _scripts()
+    assert "${timeEl(" not in scripts
+
+    for page in ("demo.js", "leads.js"):
+        src = (WEB / "js" / "pages" / page).read_text(encoding="utf-8")
+        assert "fill(" in src
+        assert "fill," in src or "fill " in src

@@ -6,6 +6,7 @@ from functools import lru_cache
 
 from fastapi import HTTPException
 
+from api.analytics import AnalyticsService
 from api.dashboard import DashboardService
 from api.gemini import GeminiExtractor
 from api.mail import SmtpMailSender, parse_allowlist
@@ -80,10 +81,16 @@ def get_task_runner() -> TaskRunner:
 @lru_cache(maxsize=1)
 def get_review_service() -> ReviewService:
     pipeline = get_pipeline()
-    return ReviewService(repo=pipeline.repo, clock=get_clock())
+    return ReviewService(repo=pipeline.repo, clock=get_clock(), extractor=pipeline.extractor)
 
 
 @lru_cache(maxsize=1)
 def get_dashboard_service() -> DashboardService:
     pipeline = get_pipeline()
     return DashboardService(repo=pipeline.repo, pipeline=pipeline)
+
+
+@lru_cache(maxsize=1)
+def get_analytics_service() -> AnalyticsService:
+    pipeline = get_pipeline()
+    return AnalyticsService(repo=pipeline.repo, clock=get_clock())

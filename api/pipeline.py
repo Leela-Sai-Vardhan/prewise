@@ -153,6 +153,7 @@ class LeadPipeline:
             lead.updated_at = now
             self.repo.update_lead(lead)
 
+        usage_before = self._usage_snapshot()
         try:
             extracted = self.extractor.extract(
                 normalized.message,
@@ -165,9 +166,11 @@ class LeadPipeline:
             else:
                 raise ExtractionError("extractor returned an invalid type")
         except Exception as exc:
+            usage = self._usage_delta(usage_before)
             return self._handle_extraction_failure(
-                lead, event_id, normalized, guard, duplicate_lead, exc, started, now
+                lead, event_id, normalized, guard, duplicate_lead, exc, started, now, usage=usage
             )
+        usage = self._usage_delta(usage_before)
 
         fresh = self.repo.get_lead(lead.id)
         if fresh is None:
@@ -298,6 +301,8 @@ class LeadPipeline:
             action=action,
             started=started,
             now=now,
+            input_tokens=usage[0],
+            output_tokens=usage[1],
         )
         return decision
 
@@ -415,6 +420,8 @@ class LeadPipeline:
         exc: Exception,
         started: float,
         now: datetime,
+        *,
+        usage: tuple[int | None, int | None] = (None, None),
     ) -> PipelineDecision:
         error_message = mask_pii(f"{type(exc).__name__}: {exc}", normalized.email, normalized.phone)[:500]
         lead.status = transition(lead.status, LeadStatus.HANDED_OVER)
@@ -456,6 +463,8 @@ class LeadPipeline:
             action=decision.action,
             started=started,
             now=now,
+            input_tokens=usage[0],
+            output_tokens=usage[1],
         )
         return decision
 
@@ -538,6 +547,19 @@ class LeadPipeline:
         lead.last_outbound_at = now
         return True
 
+    def _usage_snapshot(self) -> tuple[int, int, int]:
+        return (
+            int(getattr(self.extractor, "api_calls", 0) or 0),
+            int(getattr(self.extractor, "total_input_tokens", 0) or 0),
+            int(getattr(self.extractor, "total_output_tokens", 0) or 0),
+        )
+
+    def _usage_delta(self, before: tuple[int, int, int]) -> tuple[int | None, int | None]:
+        after = self._usage_snapshot()
+        input_delta = max(0, after[1] - before[1])
+        output_delta = max(0, after[2] - before[2])
+        return (input_delta or None, output_delta or None)
+
     def _write_audit(
         self,
         *,
@@ -549,6 +571,8 @@ class LeadPipeline:
         action: str,
         started: float,
         now: datetime,
+        input_tokens: int | None = None,
+        output_tokens: int | None = None,
     ) -> None:
         self.repo.add_audit(
             AuditEntry(
@@ -562,5 +586,7 @@ class LeadPipeline:
                 prompt_version=getattr(self.extractor, "prompt_version", None),
                 latency_ms=max(1, round((time.perf_counter() - started) * 1000)),
                 created_at=now,
+                input_tokens=input_tokens,
+                output_tokens=output_tokens,
             )
         )
