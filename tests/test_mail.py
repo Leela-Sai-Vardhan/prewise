@@ -121,7 +121,7 @@ def test_pipeline_sends_real_email_only_for_allowlisted_recipient() -> None:
     assert outbound[0].provider_id == "provider-1"
     assert len(sender.calls) == 1
     assert sender.calls[0]["to"] == "lead+tag@gmail.com"
-    assert sender.calls[0]["subject"] == "Your Prewise enquiry"
+    assert sender.calls[0]["subject"] == "Book your 30-minute Prewise consultation"
     assert sender.calls[0]["send_key"] == outbound[0].send_key
 
 
