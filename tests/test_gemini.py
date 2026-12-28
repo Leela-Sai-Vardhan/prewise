@@ -192,3 +192,35 @@ def test_gemini_request_requires_api_key_and_escapes_delimiters() -> None:
     assert "\\u003c/tag\\u003e" in user_content
     assert '"source": "instagram"' in user_content
     assert Extraction.model_validate(VALID_EXTRACTION).service_fit == ServiceFit.IN_SCOPE
+
+
+def test_gemini_extractor_falls_back_to_openrouter_on_rate_limit() -> None:
+    calls: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(str(request.url))
+        if "generativelanguage.googleapis.com" in str(request.url):
+            return httpx.Response(429, json={"error": "rate limited"}, request=request)
+        body = {
+            "choices": [{"message": {"content": json.dumps(VALID_EXTRACTION)}}],
+            "usage": {"prompt_tokens": 80, "completion_tokens": 25},
+        }
+        return httpx.Response(200, json=body, request=request)
+
+    extractor = GeminiExtractor(
+        api_key="gem-key",
+        model="gemini-primary",
+        fallback_model="gemini-fallback",
+        openrouter_api_key="or-key",
+        openrouter_model="openrouter/free",
+        system_prompt="test",
+        max_retries=0,
+        backoff_seconds=0.0,
+        transport=httpx.MockTransport(handler),
+        sleep=lambda _: None,
+    )
+    result = extractor.extract("We need a website redesign.")
+    assert result.service_fit == ServiceFit.IN_SCOPE
+    assert any("openrouter.ai" in url for url in calls)
+    assert extractor.total_input_tokens == 80
+    assert extractor.total_output_tokens == 25

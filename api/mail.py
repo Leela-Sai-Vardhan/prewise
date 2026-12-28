@@ -23,7 +23,11 @@ class MailSender(Protocol):
 def parse_allowlist(value: str | None) -> frozenset[str]:
     allowed = set()
     for part in (value or "").split(","):
-        normalized = normalize_email(part)
+        raw = part.strip()
+        if raw == "*":
+            allowed.add("*")
+            continue
+        normalized = normalize_email(raw)
         if normalized:
             allowed.add(normalized)
     return frozenset(allowed)
@@ -33,7 +37,10 @@ def is_email_allowed(email: str | None, allowlist: Collection[str]) -> bool:
     normalized = normalize_email(email)
     if not normalized:
         return False
-    return normalized in {normalize_email(item) for item in allowlist}
+    cleaned = {item.strip() if item.strip() == "*" else normalize_email(item) for item in allowlist}
+    if "*" in cleaned:
+        return True
+    return normalized in cleaned
 
 
 class SmtpMailSender:

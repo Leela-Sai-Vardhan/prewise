@@ -408,3 +408,29 @@ def test_cached_extractor_keys_by_message_context_and_prompt(tmp_path: Path) -> 
     assert cached.cache_misses == 1
     cached.extract("hello", {"source": "instagram"})
     assert inner.calls == 2
+
+
+def test_blind_dataset_loads_and_renders_aggregate_only_report() -> None:
+    from eval.run import BLIND_DATASET_PATH, load_dataset, run_evaluation
+
+    cases = load_dataset(BLIND_DATASET_PATH, strict_benchmark=False)
+    assert len(cases) >= 8
+    assert all(case["holdout"] is True for case in cases)
+
+    class EchoExtractor:
+        model_name = "test-model"
+        prompt_version = "v2"
+
+        def extract(self, message: str, context: dict[str, Any] | None = None) -> Extraction:
+            return Extraction(service_fit=ServiceFit.UNCLEAR)
+
+    payload, report = run_evaluation(
+        cases,
+        EchoExtractor(),
+        prompt_version="v2",
+        dataset_path=BLIND_DATASET_PATH,
+        blind_mode=True,
+    )
+    assert payload["metadata"]["blind_mode"] is True
+    assert payload["metadata"]["dataset_name"] == "eval/blind.jsonl"
+    assert "Blind evaluation mode: per-case failure inspection is omitted" in report

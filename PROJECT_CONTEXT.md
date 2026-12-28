@@ -107,16 +107,15 @@ Credentials are stored only in ignored local `.env` and Vercel env vars; `.env.e
 - Vercel: personal scope under team `vardhans-projects-3b36e356`; project `prewise-api` -> https://prewise-api.vercel.app; project `prewise-web` -> https://prewise-web-delta.vercel.app; env vars set on API, CORS updated and redeployed. Rotate the Vercel token because it was exposed once in local CLI error output.
 - Supabase: project ref derived from `SUPABASE_URL`; migrations `0001_init.sql` + `0002_workflow_fields.sql` applied via Management API; RLS on; unauthenticated REST returns 401; scheduler job `prewise-tick` active (`*/5 * * * *`) and test tick returned HTTP 200. Test rows were truncated after verification, leaving a clean database.
 - Gemini: live extraction works with `gemini-3.5-flash-lite` (fallback `gemini-3.5-flash`); retired 2.5 models return 404 for new users. Prompt v2 default via `PROMPT_VERSION=v2`.
-- Gmail bot: not created; `GMAIL_ADDRESS` / `GMAIL_APP_PASSWORD` / `EMAIL_ALLOWLIST` empty, so outbound sends are simulated.
-- Cal.com: not configured; `CALCOM_EVENT_URL` / `CALCOM_WEBHOOK_SECRET` empty, so booking has no live URL and webhook returns 503 until set.
+- Gmail bot: configured (`GMAIL_ADDRESS`, `GMAIL_APP_PASSWORD`, `EMAIL_ALLOWLIST`); live SMTP/IMAP delivery from Vercel pending test.
+- Cal.com: configured (`CALCOM_EVENT_URL`, `CALCOM_WEBHOOK_SECRET` -> `https://prewise-api.vercel.app/webhooks/calcom`); live `BOOKING_CREATED` webhook test pending.
 - Local tooling: Python 3.13.1 (Vercel builds 3.12), FastAPI 0.100.0, Pydantic 2.12.5, httpx, uvicorn, python-dotenv; Node 24, npm 12.
 
 ### Remaining user setup checklist
 
-1. Create/choose a bot Gmail, enable 2FA, create an app password; add `GMAIL_ADDRESS`, `GMAIL_APP_PASSWORD`, and test addresses in `EMAIL_ALLOWLIST` to `.env` and Vercel; redeploy; verify SMTP/IMAP.
-2. Create a Cal.com free event type with Google Meet; set `CALCOM_EVENT_URL` and `CALCOM_WEBHOOK_SECRET` locally/Vercel; point webhook at `https://prewise-api.vercel.app/webhooks/calcom`; verify booking webhook.
-3. Rotate the Vercel token after handoff and update local `.env` if further deploys are needed.
-4. Review assumptions/disclosure in `README.md`, record the 3-5 minute demo video, and complete final submission checks.
+1. Verify live Gmail SMTP/IMAP delivery to an allowlisted test address and Cal.com `BOOKING_CREATED` webhook delivery on `https://prewise-api.vercel.app/webhooks/calcom`.
+2. Rotate the exposed Vercel token and update local `.env` if further CLI deploys are needed.
+3. Review assumptions/disclosure in `README.md`, record the 3-5 minute demo video, and complete final submission checks.
 
 ## 6. Immediate next steps
 

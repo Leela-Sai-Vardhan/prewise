@@ -50,7 +50,7 @@ function setConnection(state, text) {
   pill.textContent = text;
 }
 
-async function request(path, { method = "GET", body, admin = true } = {}) {
+async function request(path, { method = "GET", body, admin = true, timeoutMs } = {}) {
   const headers = { Accept: "application/json" };
   if (body !== undefined) headers["Content-Type"] = "application/json";
   if (admin) {
@@ -59,17 +59,27 @@ async function request(path, { method = "GET", body, admin = true } = {}) {
     }
     headers["X-Admin-Token"] = session.adminToken;
   }
+  const effectiveTimeout = timeoutMs ?? (/\/(webhooks\/leads|requalify|tick)$/.test(path) ? 50000 : 25000);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), effectiveTimeout);
   let res;
   try {
     res = await fetch(apiBase() + path, {
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
+      signal: controller.signal,
     });
-  } catch {
+  } catch (err) {
+    clearTimeout(timer);
+    if (err && err.name === "AbortError") {
+      if (admin) setConnection("warn", "Request timed out");
+      throw new ApiError(`Request timed out after ${Math.round(effectiveTimeout / 1000)}s. Please retry.`, 408);
+    }
     if (admin) setConnection("err", "API unreachable");
-    throw new ApiError(`Network error: could not reach ${apiBase()}. Check the API base in Settings.`, 0);
+    throw new ApiError(`Network error: could not reach ${apiBase() || location.origin}. Check the API base in Settings.`, 0);
   }
+  clearTimeout(timer);
   const text = await res.text();
   let data = null;
   if (text) {

@@ -6,22 +6,18 @@ Things only you can do (accounts, secrets, approvals). Never paste secrets into 
 
 - [x] **Gemini API key:** live calls verified with `gemini-3.5-flash-lite` (fallback `gemini-3.5-flash`).
 - [x] **Supabase project:** project created; migrations `0001_init.sql` + `0002_workflow_fields.sql` applied; RLS verified; `SupabaseRepository` live-verified; scheduler `prewise-tick` active and tested; smoke rows truncated for a clean demo database.
-- [x] **Vercel deploy:** API live at https://prewise-api.vercel.app ; web UI live at https://prewise-web-delta.vercel.app ; env vars, CORS, live health/ingest/tick, duplicate idempotency, and browser dashboard QA passed.
+- [x] **Vercel deploy:** unified web console + API live at https://prewise-api.vercel.app (same-origin, auto-deployed from `main`); env vars, live health/ingest/tick, duplicate idempotency, and browser dashboard QA passed.
 - [x] **GitHub:** PUBLIC repo https://github.com/Leela-Sai-Vardhan/prewise ; `main` pushed at commit `6485ddc`; secret scan clean.
 - [x] **Prompt evaluation:** v1 vs v2 complete (`docs/evaluation.md`); v2 is production default; 85 tests pass.
 - [x] **Assumptions/disclosure draft:** scoring, confidence, guards, routing, limits, and AI-assistant disclosure are documented in `README.md`; review before submitting.
 
-## Before real email (optional for demo)
+- [x] **Bot Gmail & allowlist:** `GMAIL_ADDRESS`, `GMAIL_APP_PASSWORD`, and `EMAIL_ALLOWLIST` configured (default-deny allowlist for test addresses).
+- [x] **Cal.com & webhook:** free 30-minute event type (`CALCOM_EVENT_URL`) and webhook (`CALCOM_WEBHOOK_SECRET` pointing to `https://prewise-api.vercel.app/webhooks/calcom`) configured.
 
-- [ ] **Bot Gmail:** create/choose a dedicated Gmail account, enable 2FA, create an app password, add `GMAIL_ADDRESS` + `GMAIL_APP_PASSWORD` to `.env` and Vercel.
-- [ ] **Email allowlist:** add `EMAIL_ALLOWLIST` with your own test addresses (plus-tags like `you+test1@gmail.com` are fine). Keep it default-deny; public demo must never email anyone else. Current behavior without these: messages are recorded as `simulated`, no real email sent.
-- [ ] **Verify SMTP/IMAP:** confirm outbound SMTP works from Vercel. If blocked, tell me and I will switch sending to Gmail API over HTTPS.
+## Pending verification (optional / before submission)
 
-## Before real booking (optional for demo)
-
-- [ ] **Cal.com:** create a free 30-minute event type with Google Meet, add `CALCOM_EVENT_URL` to `.env` and Vercel.
-- [ ] **Cal.com webhook:** create a webhook pointing at `https://prewise-api.vercel.app/webhooks/calcom`, add `CALCOM_WEBHOOK_SECRET` to `.env` and Vercel; verify `BOOKING_CREATED` delivery. Current behavior without these: booking starts without a live URL and webhook returns 503.
-- [ ] If webhooks are unavailable on free tier, tell me; fallback is manual/booking-link confirmation.
+- [ ] **Verify SMTP/IMAP:** send a test lead to an allowlisted address and confirm outbound SMTP + IMAP reply polling work from Vercel. If SMTP is blocked from Vercel, tell me and I will switch sending to Gmail API over HTTPS.
+- [ ] **Verify Cal.com webhook:** book a test slot via `CALCOM_EVENT_URL` and confirm `BOOKING_CREATED` delivery updates the lead to `Handed Over`.
 
 ## Before submission
 

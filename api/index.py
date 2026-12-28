@@ -63,6 +63,18 @@ app.add_middleware(
 )
 
 
+@app.middleware("http")
+async def add_static_cache_headers(request: Request, call_next):
+    response = await call_next(request)
+    if request.method == "GET" and response.status_code == 200:
+        path = request.url.path
+        if path in {"/styles.css", "/app.js"} or path.startswith(("/js/", "/data/")):
+            response.headers.setdefault("Cache-Control", "public, max-age=300, stale-while-revalidate=600")
+        elif path == "/":
+            response.headers.setdefault("Cache-Control", "public, max-age=60, stale-while-revalidate=300")
+    return response
+
+
 def _require_secret(provided: str | None, env_name: str) -> None:
     expected = os.getenv(env_name, "").strip()
     if not expected:

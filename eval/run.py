@@ -22,9 +22,12 @@ from api.repository import InMemoryRepository
 from api.schemas import Extraction, IngestRequest
 
 DATASET_PATH = ROOT / "eval" / "leads.jsonl"
+BLIND_DATASET_PATH = ROOT / "eval" / "blind.jsonl"
 CACHE_DIR = ROOT / "eval" / "cache"
 DEFAULT_RESULTS_PATH = ROOT / "eval" / "results.json"
 DEFAULT_REPORT_PATH = ROOT / "eval" / "report.md"
+DEFAULT_BLIND_RESULTS_PATH = ROOT / "eval" / "blind-results.json"
+DEFAULT_BLIND_REPORT_PATH = ROOT / "eval" / "blind-report.md"
 FIXED_NOW = datetime(2026, 12, 28, 12, 0, tzinfo=timezone.utc)
 
 TOTAL_CASES = 36
@@ -151,7 +154,7 @@ def validate_case(case: Any, location: str) -> None:
             _fail(location, f"expected.fields.{field} must be boolean")
 
 
-def load_dataset(path: Path = DATASET_PATH) -> list[dict[str, Any]]:
+def load_dataset(path: Path = DATASET_PATH, *, strict_benchmark: bool = True) -> list[dict[str, Any]]:
     dataset_path = Path(path)
     if not dataset_path.exists():
         raise ValueError(f"dataset not found: {dataset_path}")
@@ -172,14 +175,17 @@ def load_dataset(path: Path = DATASET_PATH) -> list[dict[str, Any]]:
         seen_ids.add(case["id"])
         cases.append(case)
 
-    if len(cases) != TOTAL_CASES:
-        raise ValueError(f"dataset must contain {TOTAL_CASES} cases, found {len(cases)}")
-    counts = Counter(case["category"] for case in cases)
-    if dict(counts) != CATEGORY_COUNTS:
-        raise ValueError(f"category counts mismatch: expected {CATEGORY_COUNTS}, found {dict(counts)}")
-    holdout_count = sum(1 for case in cases if case["holdout"])
-    if holdout_count != HOLDOUT_COUNT:
-        raise ValueError(f"dataset must tag exactly {HOLDOUT_COUNT} holdout cases, found {holdout_count}")
+    if not cases:
+        raise ValueError(f"dataset must contain at least 1 case: {dataset_path}")
+    if strict_benchmark:
+        if len(cases) != TOTAL_CASES:
+            raise ValueError(f"dataset must contain {TOTAL_CASES} cases, found {len(cases)}")
+        counts = Counter(case["category"] for case in cases)
+        if dict(counts) != CATEGORY_COUNTS:
+            raise ValueError(f"category counts mismatch: expected {CATEGORY_COUNTS}, found {dict(counts)}")
+        holdout_count = sum(1 for case in cases if case["holdout"])
+        if holdout_count != HOLDOUT_COUNT:
+            raise ValueError(f"dataset must tag exactly {HOLDOUT_COUNT} holdout cases, found {holdout_count}")
     return cases
 
 
@@ -566,27 +572,30 @@ def render_report(
     metrics: dict[str, Any],
     cases: list[dict[str, Any]],
     results: list[dict[str, Any]],
+    blind_mode: bool = False,
 ) -> str:
     results_by_id = {result["id"]: result for result in results}
     development = metrics["development"]
     holdout = metrics["holdout"]
+    dataset_label = metadata.get("dataset_name") or "eval/leads.jsonl"
     lines = [
-        f"# Evaluation report - prompt {metadata['prompt_version']}",
+        f"# Evaluation report - prompt {metadata['prompt_version']}" + (" (blind)" if blind_mode else ""),
         "",
         f"- Model: `{metadata['model']}`",
-        f"- Dataset: `eval/leads.jsonl` ({metadata['total_cases']} cases, {metadata['holdout_cases']} holdout; sha256 `{metadata['dataset_sha256']}`)",
+        f"- Dataset: `{dataset_label}` ({metadata['total_cases']} cases, {metadata['holdout_cases']} holdout; sha256 `{metadata['dataset_sha256']}`)",
         f"- Run at: {metadata['run_at']}",
         f"- Cache: {'enabled' if metadata['cache_enabled'] else 'disabled'} (hits={metadata['cache_hits']}, misses={metadata['cache_misses']})",
         "",
         "## Execution scope",
         "",
-        "- Executed: the real `LeadPipeline` end to end over all 36 cases in dry-run mode, using `InMemoryRepository`, a fixed simulated clock, no email/SMTP adapter, no booking URL, and simulated outbound message records.",
-        "- Not executed in this run: real email delivery, live Supabase persistence, Cal.com webhooks, or real booking. Holdout is reported as aggregate metrics only; per-case holdout analysis is intentionally omitted.",
+        f"- Executed: the real `LeadPipeline` end to end over all {metadata['total_cases']} cases in dry-run mode, using `InMemoryRepository`, a fixed simulated clock, no email/SMTP adapter, no booking URL, and simulated outbound message records.",
+        "- Not executed in this run: real email delivery, live Supabase persistence, Cal.com webhooks, or real booking. "
+        + ("Blind set is reported as aggregate metrics only; no tuning was performed on this dataset." if blind_mode else "Holdout is reported as aggregate metrics only; per-case holdout analysis is intentionally omitted."),
         f"- API usage: {metadata['api_calls']} calls; input tokens {metadata['input_tokens']}, output tokens {metadata['output_tokens']}.",
         "",
         "## Summary metrics",
         "",
-        "| Metric | Development (28) | Holdout (8, aggregate) | All (36) |",
+        f"| Metric | Development ({development['total_cases']}) | Holdout ({holdout['total_cases']}, aggregate) | All ({metrics['all']['total_cases']}) |",
         "|---|---|---|---|",
         _metric_row("Score accuracy", metrics, "score_correct", "score_total", "score_accuracy"),
         f"| Hot recall | {_pct(development['hot_recall'])} | {_pct(holdout['hot_recall'])} | {_pct(metrics['all']['hot_recall'])} |",
@@ -677,23 +686,26 @@ def render_report(
             "",
         ]
     )
-    misses = _development_misses(cases, results_by_id)
-    if not misses:
-        lines.append("No development misses.")
+    if blind_mode:
+        lines.append("Blind evaluation mode: per-case failure inspection is omitted; no tuning on blind cases.")
     else:
-        lines.extend(
-            [
-                "| Case | Category | Expected | Predicted | Issues |",
-                "|---|---|---|---|---|",
-            ]
-        )
-        for miss in misses:
-            issues = "; ".join(miss["issues"]).replace("|", "\\|")
-            lines.append(
-                f"| {miss['id']} | {miss['category']} | {miss['expected']} | {miss['predicted']} | {issues} |"
+        misses = _development_misses(cases, results_by_id)
+        if not misses:
+            lines.append("No development misses.")
+        else:
+            lines.extend(
+                [
+                    "| Case | Category | Expected | Predicted | Issues |",
+                    "|---|---|---|---|---|",
+                ]
             )
-        lines.append("")
-        lines.append("Cause and fix notes: to be completed after reviewing the misses above; do not tune on holdout.")
+            for miss in misses:
+                issues = "; ".join(miss["issues"]).replace("|", "\\|")
+                lines.append(
+                    f"| {miss['id']} | {miss['category']} | {miss['expected']} | {miss['predicted']} | {issues} |"
+                )
+            lines.append("")
+            lines.append("Cause and fix notes: to be completed after reviewing the misses above; do not tune on holdout.")
     lines.append("")
     return "\n".join(lines)
 
@@ -752,16 +764,23 @@ def run_evaluation(
     *,
     prompt_version: str,
     dataset_path: Path = DATASET_PATH,
+    blind_mode: bool = False,
 ) -> tuple[dict[str, Any], str]:
     results = [run_case(case, extractor) for case in cases]
     metrics = compute_metrics(cases, results)
     stats = _extractor_stats(extractor)
     cache_enabled = isinstance(extractor, CachedExtractor)
+    try:
+        dataset_name = str(Path(dataset_path).relative_to(ROOT)).replace("\\", "/")
+    except ValueError:
+        dataset_name = Path(dataset_path).name
     metadata = {
         "prompt_version": prompt_version,
         "model": getattr(extractor, "model_name", "unknown"),
         "prompt_sha256": hashlib.sha256(load_system_prompt(prompt_version).encode("utf-8")).hexdigest(),
+        "dataset_name": dataset_name,
         "dataset_sha256": dataset_digest(dataset_path),
+        "blind_mode": blind_mode,
         "total_cases": len(cases),
         "holdout_cases": sum(1 for case in cases if case["holdout"]),
         "run_at": datetime.now(timezone.utc).isoformat(),
@@ -771,7 +790,7 @@ def run_evaluation(
         **stats,
     }
     payload = {"metadata": metadata, "metrics": metrics, "results": results}
-    report = render_report(metadata=metadata, metrics=metrics, cases=cases, results=results)
+    report = render_report(metadata=metadata, metrics=metrics, cases=cases, results=results, blind_mode=blind_mode)
     return payload, report
 
 
@@ -779,28 +798,40 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Run Prewise evaluation on the frozen dataset.")
     parser.add_argument("--prompt", choices=["v1", "v2"], default="v1")
     parser.add_argument("--model", default=None)
-    parser.add_argument("--dataset", type=Path, default=DATASET_PATH)
-    parser.add_argument("--results", type=Path, default=DEFAULT_RESULTS_PATH)
-    parser.add_argument("--report", type=Path, default=DEFAULT_REPORT_PATH)
+    parser.add_argument("--dataset", type=Path, default=None)
+    parser.add_argument("--results", type=Path, default=None)
+    parser.add_argument("--report", type=Path, default=None)
+    parser.add_argument("--blind", action="store_true", help="Run on eval/blind.jsonl and report aggregate metrics separately.")
     parser.add_argument("--no-cache", action="store_true")
     args = parser.parse_args(argv)
 
     from dotenv import load_dotenv
 
     load_dotenv(ROOT / ".env")
-    cases = load_dataset(args.dataset)
-    extractor = build_extractor(args.prompt, model=args.model, cache_dir=None if args.no_cache else CACHE_DIR)
-    payload, report = run_evaluation(cases, extractor, prompt_version=args.prompt, dataset_path=args.dataset)
+    dataset_path = args.dataset or (BLIND_DATASET_PATH if args.blind else DATASET_PATH)
+    blind_mode = bool(args.blind or dataset_path.name == "blind.jsonl")
+    results_path = args.results or (DEFAULT_BLIND_RESULTS_PATH if blind_mode else DEFAULT_RESULTS_PATH)
+    report_path = args.report or (DEFAULT_BLIND_REPORT_PATH if blind_mode else DEFAULT_REPORT_PATH)
 
-    args.results.parent.mkdir(parents=True, exist_ok=True)
-    args.results.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    args.report.parent.mkdir(parents=True, exist_ok=True)
-    args.report.write_text(report, encoding="utf-8")
+    cases = load_dataset(dataset_path, strict_benchmark=not blind_mode)
+    extractor = build_extractor(args.prompt, model=args.model, cache_dir=None if args.no_cache else CACHE_DIR)
+    payload, report = run_evaluation(
+        cases,
+        extractor,
+        prompt_version=args.prompt,
+        dataset_path=dataset_path,
+        blind_mode=blind_mode,
+    )
+
+    results_path.parent.mkdir(parents=True, exist_ok=True)
+    results_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    report_path.write_text(report, encoding="utf-8")
     all_metrics = payload["metrics"]["all"]
     print(
-        f"Prompt {args.prompt} | {all_metrics['score_correct']}/{all_metrics['score_total']} score correct | "
+        f"Prompt {args.prompt}{' (blind)' if blind_mode else ''} | {all_metrics['score_correct']}/{all_metrics['score_total']} score correct | "
         f"routing {all_metrics['routing_correct']}/{all_metrics['routing_total']} | "
-        f"saved {args.results} and {args.report}"
+        f"saved {results_path} and {report_path}"
     )
     return 0
 

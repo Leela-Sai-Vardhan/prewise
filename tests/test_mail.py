@@ -70,6 +70,14 @@ def test_allowlist_preserves_plus_tags_and_rejects_invalid() -> None:
     assert is_email_allowed(None, allowlist) is False
 
 
+def test_allowlist_wildcard_allows_any_valid_email() -> None:
+    allowlist = parse_allowlist("*")
+    assert allowlist == frozenset({"*"})
+    assert is_email_allowed("Tester+1@Example.com", allowlist) is True
+    assert is_email_allowed("not-an-email", allowlist) is False
+    assert is_email_allowed(None, allowlist) is False
+
+
 def test_pipeline_sends_real_email_only_for_allowlisted_recipient() -> None:
     class FakeSender:
         def __init__(self) -> None:

@@ -13,8 +13,13 @@ Agentic lead workflow for the Prewise AI Engineer (AI Workflows) take-home: capt
 - `PROJECT_CONTEXT.md` - current state, locked decisions, account status, progress log
 - `Project_Instruction.md` - working rules and execution log
 - `Prewise_Implementation_Plan.md` - implementation plan
+- `docs/workflow.md` - end-to-end workflow diagram and control boundaries
+- `docs/rubric.md` - one-page scoring rubric, confidence formula, and routing rules
+- `docs/prd.md` - mini PRD (scope, users, requirements, non-goals)
 - `docs/evaluation.md` - v1 vs v2 evaluation comparison, failure analysis, cost/latency
-- `User_Action.md` - remaining user-only items (Gmail, Cal.com, demo video, etc.)
+- `docs/reflection.md` - half-page reflection on design choices and limitations
+- `prompts/README.md` - prompt pack summary (`v1` vs `v2`) and leakage notes
+- `User_Action.md` - remaining user-only items (live email/booking verification, demo video, etc.)
 - `AGENTS.md` - read order and project skill entry points
 - `AI_Engineer_Assignment_Lead_Automation_Candidate.pdf` - assignment brief
 
@@ -22,7 +27,14 @@ Agentic lead workflow for the Prewise AI Engineer (AI Workflows) take-home: capt
 
 - **API:** Python + FastAPI + Pydantic on Vercel
 - **Database:** Supabase Postgres (RLS enabled; service role key server-side only)
-- **Web:** static HTML/CSS/JS on Vercel (no build step)
+- **Web:** static HTML/CSS/JS (`web/`) served same-origin by FastAPI on Vercel (no build step)
+
+### Why static HTML/CSS/JS instead of Flutter
+
+Flutter was considered initially and dropped in favor of plain static HTML/CSS/JS (`web/`) for three practical reasons:
+1. **48-hour delivery speed & zero build pipeline:** No SDK toolchain, bundler, or compilation step; changes deploy directly as static files.
+2. **Same-origin serving from FastAPI:** FastAPI mounts `web/` at `/`, so the UI and API share `https://prewise-api.vercel.app/` with no CORS setup or separate frontend hosting required.
+3. **Inspectable, XSS-safe DOM rendering:** Vanilla JS DOM helpers (`h()`, `textContent`) keep untrusted lead text escaped without framework overhead, and the admin token stays strictly in memory.
 - **LLM:** Gemini 3.5 Flash-Lite primary (`gemini-3.5-flash-lite`), Flash fallback (`gemini-3.5-flash`)
 - **Email:** bot Gmail via SMTP (send) and IMAP (read replies), allowlist-protected
 - **Booking:** Cal.com event type with Google Meet + webhook
@@ -174,9 +186,9 @@ Static UI: `web/index.html`, `web/styles.css`, `web/app.js` (DOM/text constructi
 
 ## Known limitations and next steps
 
-- Gmail and Cal.com still need credentials and live verification; until then sends are simulated and booking links are absent (see `User_Action.md`).
+- Gmail SMTP/IMAP and Cal.com credentials are configured; live SMTP/IMAP delivery from Vercel and Cal.com `BOOKING_CREATED` webhook delivery remain to be verified end-to-end (see `User_Action.md`).
 - `DemoClock` is per-process; on serverless, fast-forward/tick may hit a different warm instance. Use local mode for the deterministic timeout demo, or add persisted clock state for a fully durable demo.
-- The evaluation is a single run on a small synthetic dataset tuned on development cases; holdout is only 8 cases. It is evidence for these prompts, not a guarantee of production accuracy. The holdout sensitive-flag metric is 7/8 in v2.
+- The evaluation is a single run on a small synthetic dataset tuned on development cases; holdout is only 8 cases (`7/8` sensitive-flag accuracy in v2), and 6 development cases overlap with `v2` few-shot examples. Use `python eval/run.py --blind --prompt v2` for an uncontaminated blind check (`eval/blind.jsonl`).
 - Supabase `list_leads` assumes up to the default PostgREST row cap (1000); add range pagination if lead volume grows.
 - The deployed API's `/webhooks/leads` is intentionally open for the synthetic demo, with guards and message limits; add a shared webhook secret/signature before ingesting any non-synthetic public traffic.
 - No real Instagram/WhatsApp integration (simulated Instagram DM/comment presets), no Langfuse/tracing, no OpenRouter in v1.
@@ -184,4 +196,4 @@ Static UI: `web/index.html`, `web/styles.css`, `web/app.js` (DOM/text constructi
 
 ## AI-assistant disclosure
 
-Drafted and built with an AI coding assistant (OpenCode, DeepSeek model) used for architecture discussion, implementation, tests, evaluation harness, deployment, and documentation. The candidate directs and reviews all design decisions, verifies the implementation and live checks, owns the submitted work, and should update this disclosure with any additional AI tools used before submission.
+Drafted and built with AI coding assistants (OpenCode with DeepSeek, and Antigravity with Gemini) used for architecture discussion, implementation, tests, evaluation harness, deployment, QA, and documentation. The candidate directs and reviews all design decisions, verifies the implementation and live checks, owns the submitted work, and should update this disclosure with any additional AI tools used before submission.
