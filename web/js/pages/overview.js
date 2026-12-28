@@ -16,6 +16,23 @@ import {
 import { trendChart, hbarList, donutChart } from "../charts.js";
 import { auditEntryView } from "../lead-detail.js";
 
+let cachedOverviewData = null;
+
+function overviewSkeleton() {
+  return h("div", { class: "stack", "aria-busy": "true", "aria-label": "Loading overview metrics" },
+    h("div", { class: "kpi-grid" },
+      h("div", { class: "card skeleton skeleton-kpi" }),
+      h("div", { class: "card skeleton skeleton-kpi" }),
+      h("div", { class: "card skeleton skeleton-kpi" }),
+      h("div", { class: "card skeleton skeleton-kpi" })),
+    h("div", { class: "split" },
+      h("div", { class: "card skeleton skeleton-card" }),
+      h("div", { class: "card skeleton skeleton-card" })),
+    h("div", { class: "split-even" },
+      h("div", { class: "card skeleton skeleton-card" }),
+      h("div", { class: "card skeleton skeleton-card" })));
+}
+
 function kpiCard(kpi) {
   const key = String(kpi.key || "").toLowerCase();
   const tone = key.includes("hot") ? " hot" : key.includes("warm") ? " warm" : "";
@@ -53,16 +70,17 @@ function activityList(items) {
 
 async function render(root) {
   if (!session.adminToken) {
+    cachedOverviewData = null;
     root.append(authGate({
       description: "Overview metrics are admin-only. Enter the token to load live pipeline health.",
       onSaved: () => { clear(root); render(root); },
     }));
     return;
   }
-  const page = h("div", { class: "stack" }, loadingBox("Loading overview metrics…"));
+  const page = h("div", { class: "stack" });
   root.append(page);
-  try {
-    const data = await api("/admin/metrics");
+
+  function draw(data) {
     const overview = data.overview;
     const windowLabel = `${fmtDateTime(data.range.start)} → ${fmtDateTime(data.range.end)} (${data.range.granularity} buckets)`;
     const alerts = overview.review_alerts || [];
@@ -80,7 +98,7 @@ async function render(root) {
       title: `Review alerts${alerts.length ? ` (${alerts.length})` : ""}`,
       subtitle: "Sensitive, low-confidence, or requested handovers awaiting a human.",
       actions: h("a", { class: "btn secondary small", href: "#/review" }, "Review queue"),
-    }, alerts.length ? h("div", null, ...alerts.slice(0, 5).map(reviewAlert)) : h("div", { class: "empty" }, "Nothing awaiting review. Queue is clear."));
+    }, alerts.length ? h("div", { class: "review-alerts-scroll" }, ...alerts.map(reviewAlert)) : h("div", { class: "empty" }, "Nothing awaiting review. Queue is clear."));
 
     const funnelCard = card({
       title: "Conversion funnel",
@@ -120,9 +138,23 @@ async function render(root) {
       h("div", { class: "split" }, trendCard, alertsCard),
       h("div", { class: "split-even" }, funnelCard, distCard),
       h("div", { class: "split-even" }, activityCard, executionCard));
+  }
+
+  if (cachedOverviewData) {
+    draw(cachedOverviewData);
+  } else {
+    page.append(overviewSkeleton());
+  }
+
+  try {
+    const data = await api("/admin/metrics");
+    cachedOverviewData = data;
+    if (page.isConnected) draw(data);
   } catch (err) {
-    clear(page);
-    page.append(errorState(err, () => { clear(root); render(root); }));
+    if (!cachedOverviewData && page.isConnected) {
+      clear(page);
+      page.append(errorState(err, () => { clear(root); render(root); }));
+    }
   }
 }
 
