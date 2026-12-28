@@ -3,7 +3,7 @@
 Memory file for this project. Read this first in any new session; update it after every meaningful step.
 
 - **Last updated:** 2026-12-28
-- **Status:** Phases 1-4 are implemented, verified live, and deployed. Live web: https://prewise-web-delta.vercel.app | API: https://prewise-api.vercel.app. Supabase migrations 0001+0002 applied (RLS enabled, no public policies); SupabaseRepository wired and verified end-to-end; pg_cron/pg_net job `prewise-tick` active and verified HTTP 200. Prompt v2 is production default; evaluation v2 = 35/35 score, 36/36 routing, 98.6% field accuracy (v1 = 28/35, 30/36, 91.8%); `docs/evaluation.md` has full comparison. 85 tests pass. Live checks passed: Gemini, API health/ingest/tick, idempotent duplicate event, CORS preflight, headless-Chrome dashboard load/detail from deployed web. Pending: Gmail bot + Cal.com credentials (sends currently simulated, no booking URL), demo video, final commit/push after docs, any final submission checks.
+- **Status:** Phases 1-4 are implemented, verified live, and deployed. Live web: https://prewise-web-delta.vercel.app | API: https://prewise-api.vercel.app. Supabase migrations 0001+0002 applied (RLS enabled, no public policies); SupabaseRepository wired and verified end-to-end; pg_cron/pg_net job `prewise-tick` active and verified HTTP 200. Prompt v2 is production default; evaluation v2 = 35/35 score, 36/36 routing, 98.6% field accuracy (v1 = 28/35, 30/36, 91.8%); `docs/evaluation.md` has full comparison. 85 tests pass. Live checks passed: Gemini, API health/ingest/tick, idempotent duplicate event, CORS preflight, headless-Chrome dashboard load/detail from deployed web. GitHub repo is PUBLIC at https://github.com/Leela-Sai-Vardhan/prewise with first commit 6485ddc; live `/health` returns ok after DB cleanup. Pending: Gmail bot + Cal.com credentials (sends currently simulated, no booking URL), demo video, and any final submission checks.
 - **Deadline:** 48 hours from receipt of assignment. At the planning check on 2026-12-28, 24–36 hours remained. Update this number as time passes.
 
 ## 1. What we are building
@@ -103,7 +103,7 @@ README.md   setup, architecture, assumptions, AI-assistant disclosure
 
 Credentials are stored only in ignored local `.env` and Vercel env vars; `.env.example` has names only. The user explicitly approved committing and pushing to the GitHub repo after verification.
 
-- GitHub: authenticated as `Leela-Sai-Vardhan`; target repo `https://github.com/Leela-Sai-Vardhan/prewise.git` (remote to be added and first push after final verification).
+- GitHub: authenticated as `Leela-Sai-Vardhan`; PUBLIC repo `https://github.com/Leela-Sai-Vardhan/prewise`; `main` pushed with commit `6485ddc` (67 files, secret scan clean).
 - Vercel: personal scope under team `vardhans-projects-3b36e356`; project `prewise-api` -> https://prewise-api.vercel.app; project `prewise-web` -> https://prewise-web-delta.vercel.app; env vars set on API, CORS updated and redeployed. Rotate the Vercel token because it was exposed once in local CLI error output.
 - Supabase: project ref derived from `SUPABASE_URL`; migrations `0001_init.sql` + `0002_workflow_fields.sql` applied via Management API; RLS on; unauthenticated REST returns 401; scheduler job `prewise-tick` active (`*/5 * * * *`) and test tick returned HTTP 200. Test rows were truncated after verification, leaving a clean database.
 - Gemini: live extraction works with `gemini-3.5-flash-lite` (fallback `gemini-3.5-flash`); retired 2.5 models return 404 for new users. Prompt v2 default via `PROMPT_VERSION=v2`.
@@ -120,10 +120,9 @@ Credentials are stored only in ignored local `.env` and Vercel env vars; `.env.e
 
 ## 6. Immediate next steps
 
-1. Finish docs and submission checklist; run final `python -m pytest -q`, `node --check web/app.js`, and live `/health`.
-2. Commit and push verified source to the approved GitHub repo; confirm no secrets are staged.
-3. Add one final live smoke lead after cleanup, or leave the database clean for the demo; record demo video (hot, warm, cold, adversarial + human review/demo clock).
-4. Once Gmail/Cal.com credentials exist, configure and verify live email/booking flows and redeploy.
+1. Record the 3-5 minute demo video (hot, warm, cold, adversarial + human review/demo clock); add one clean live lead if the demo needs persisted data.
+2. Once Gmail/Cal.com credentials exist, configure and verify live email/booking flows and redeploy.
+3. Rotate the exposed Vercel token and complete final submission-day checks on the live links.
 
 ## 7. Risks / watch items
 
