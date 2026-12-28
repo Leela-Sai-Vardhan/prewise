@@ -1,0 +1,24 @@
+-- Scheduler template. Copy to a local/untracked file, replace placeholders, and run in the Supabase SQL editor
+-- (or Management API). Never commit a real API URL secret or CRON_SECRET.
+-- Enable the pg_cron and pg_net extensions in Supabase first if they are not enabled.
+--
+-- Example:
+--   select cron.schedule('prewise-tick', '*/5 * * * *', $$ ... $$);
+--
+-- Remove an existing job with: select cron.unschedule('prewise-tick');
+
+select cron.schedule(
+  'prewise-tick',
+  '*/5 * * * *',
+  $$
+  select net.http_post(
+    url := 'https://YOUR_API_URL/tasks/tick',
+    headers := jsonb_build_object(
+      'Content-Type', 'application/json',
+      'X-Cron-Secret', 'YOUR_CRON_SECRET'
+    ),
+    body := '{}'::jsonb,
+    timeout_milliseconds := 30000
+  );
+  $$
+);

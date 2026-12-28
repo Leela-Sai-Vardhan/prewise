@@ -1,0 +1,154 @@
+# PROJECT_CONTEXT.md — Prewise Lead Automation
+
+Memory file for this project. Read this first in any new session; update it after every meaningful step.
+
+- **Last updated:** 2026-12-28
+- **Status:** Phases 1-4 are implemented, verified live, and deployed. Live web: https://prewise-web-delta.vercel.app | API: https://prewise-api.vercel.app. Supabase migrations 0001+0002 applied (RLS enabled, no public policies); SupabaseRepository wired and verified end-to-end; pg_cron/pg_net job `prewise-tick` active and verified HTTP 200. Prompt v2 is production default; evaluation v2 = 35/35 score, 36/36 routing, 98.6% field accuracy (v1 = 28/35, 30/36, 91.8%); `docs/evaluation.md` has full comparison. 85 tests pass. Live checks passed: Gemini, API health/ingest/tick, idempotent duplicate event, CORS preflight, headless-Chrome dashboard load/detail from deployed web. Pending: Gmail bot + Cal.com credentials (sends currently simulated, no booking URL), demo video, final commit/push after docs, any final submission checks.
+- **Deadline:** 48 hours from receipt of assignment. At the planning check on 2026-12-28, 24–36 hours remained. Update this number as time passes.
+
+## 1. What we are building
+
+A take-home assignment for Prewise, role **AI Engineer (AI Workflows)**: an agentic lead-automation workflow that captures leads from Instagram (simulated) and a website form, qualifies them with an LLM, stores them in a CRM with de-duplication, scores them Hot / Warm / Cold with reason/confidence/signals, then acts (booking conversation for Hot, personalised follow-up for Warm, nurture or park for Cold) or hands over to a human (low confidence, sensitive, failures).
+
+Brief: `AI_Engineer_Assignment_Lead_Automation_Candidate.pdf`
+Plan: `Prewise_Implementation_Plan.md`
+Instructions: `Project_Instruction.md`
+
+## 2. Non-negotiable constraints
+
+- Zero cost: free tiers only; runs on the web.
+- Synthetic data only. No real customer data.
+- No secrets in code or git; environment variables only.
+- Real email follow-ups through a dedicated bot Gmail + `EMAIL_ALLOWLIST` so a public demo can only email our own test addresses.
+- Lead status transitions enforced in Python code, not prompts.
+- Evaluation is heavily weighted: 36 labelled synthetic leads; labels are committed before any model run.
+- AI assistant use is allowed and must be disclosed in the README.
+
+## 3. Locked decisions
+
+| Area | Decision |
+|---|---|
+| API | Python 3.13 + FastAPI + Pydantic, deployed on Vercel Python functions |
+| Database | Supabase Postgres (free tier), RLS on, service role key used only server-side |
+| Web UI | Static HTML/CSS/JS, single page, no build step, deployed on Vercel (Flutter dropped) |
+| LLM | Gemini Flash-Lite primary; a second Gemini model as fallback; OpenRouter only if cheap to add |
+| Email | Dedicated bot Gmail: SMTP to send, IMAP to read replies |
+| Booking | Cal.com free event type with Google Meet location + webhook to API |
+| Scheduler | Supabase `pg_cron` + `pg_net` calling `POST /tasks/tick` every 5 minutes |
+| Traces | Skipped for v1 (bonus cut) |
+| Human handover | Minimal review queue in UI/dashboard with claim + outcome |
+| Time simulation | Injectable clock + fast-forward/tick endpoint for demo and eval (never wait real 24h) |
+| Repo | Current folder, git initialized; meaningful commits required for submission |
+
+### Eval dataset
+
+36 total synthetic leads, 8 tagged as holdout and never tuned on:
+
+- 6 clearly hot, 6 clearly warm, 6 clearly cold, 6 ambiguous/incomplete
+- 4 duplicates/repeats, 5 adversarial/sensitive, 3 noisy (Hinglish, Telugu-English, typos)
+- Labels are hand-written before the first model run.
+- Prompt v1 = plain zero-shot; v2 = evidence quotes + few-shot; optional second model column.
+- Outputs: `results.json` + `report.md` with accuracy, confusion matrix, per-class precision/recall, hot recall, field accuracy, routing correctness, duplicate correctness, latency, cost.
+
+### Workflow rules
+
+- Code guard runs before/around the LLM: opt-out, complaint, legal, abuse, wants-human.
+- LLM only reads/writes language (extraction, classification, one constrained acknowledgement sentence). Code decides score, status, routing, sends.
+- **Sensitive leads:** still extract/score with the triggering text treated as data, then code forces `Handed Over` to human. Opt-out requests go to final `Opted-out` state and are not scored.
+- **Injection:** message passed as delimited data; manipulation phrases are logged as an audit flag only, never allowed to change score or routing.
+- Every extracted signal must include an evidence quote found in the message; otherwise drop it.
+- Scoring: need fits services 25, budget 25 (vague 10), timeline 25 (1–3 months 15, later 5), decision-maker 15, company/location 5, reachable contact 5. Hot = 70+ and need fits; Warm = 40–69; Cold = under 40 or spam/student/out of scope. Unknown = 0.
+- Confidence computed in code; below 0.6 goes to human review. In-scope leads with urgent timeline or large budget are never parked.
+- Limits: max 4 automated messages per lead, max 2 clarifying questions, opt-out re-checked immediately before every send.
+- No fabrication: approved templates plus at most one LLM-written acknowledgement line, rejected if it contains prices, dates, or promises.
+
+## 4. Repository
+
+Current repository highlights:
+
+```
+api/index.py, schemas.py                                health endpoint + Pydantic models
+api/normalize.py, guards.py, scoring.py, state.py       core deterministic workflow logic
+api/index.py, runtime.py                                health + POST /webhooks/leads route + dependency factory
+api/templates.py, extraction.py, repository.py          dry-run messages, extractor protocol, in-memory repo
+api/gemini.py, prompts/v1/system.txt, v2/system.txt     Gemini adapter (retry/repair/fallback, usage tracking) + prompts v1/v2
+api/supabase_repository.py                              Supabase PostgREST repository (service-role, RLS-safe server side)
+api/pipeline.py                                         ingestion -> dedup -> guards -> extraction -> scoring -> route
+api/mail.py, replies.py                                 allowlisted SMTP sender + IMAP reply poller/parser
+api/tasks.py, calcom.py, review.py                      tick (replies + clarification timeout), Cal.com webhook, human review queue
+api/dashboard.py                                        admin lead list/detail/chat reply service
+web/index.html, styles.css, app.js                      static lead form, Instagram simulator, dashboard, chat, review queue, demo clock/tick (no build step)
+eval/leads.jsonl, eval/run.py                           frozen 36-case dataset (8 holdout) + eval runner/report
+tests/                                                  85 passing tests (core, gemini, api, eval, mail, tasks/calcom/review, dashboard, CORS, static web, supabase repo)
+supabase/migrations/0001_init.sql, 0002_workflow_fields.sql
+docs/OPENCODE_SKILLS_GUIDE.md, AGENTS.md                project skill system
+User_Action.md                                          user account/secrets/approval checklist
+```
+
+Target layout (from plan):
+
+```
+api/        FastAPI, pipeline, scoring, state machine, adapters
+web/        static HTML/CSS/JS
+prompts/    v1/, v2/, schemas, design notes
+eval/       dataset, runner, reports
+supabase/   migrations
+docs/       workflow diagram, rubric, PRD, evaluation report, reflection
+tests/      scoring, transitions, de-dup, idempotency
+README.md   setup, architecture, assumptions, AI-assistant disclosure
+.env.example
+```
+
+## 5. Account status (as of 2026-12-28)
+
+Credentials are stored only in ignored local `.env` and Vercel env vars; `.env.example` has names only. The user explicitly approved committing and pushing to the GitHub repo after verification.
+
+- GitHub: authenticated as `Leela-Sai-Vardhan`; target repo `https://github.com/Leela-Sai-Vardhan/prewise.git` (remote to be added and first push after final verification).
+- Vercel: personal scope under team `vardhans-projects-3b36e356`; project `prewise-api` -> https://prewise-api.vercel.app; project `prewise-web` -> https://prewise-web-delta.vercel.app; env vars set on API, CORS updated and redeployed. Rotate the Vercel token because it was exposed once in local CLI error output.
+- Supabase: project ref derived from `SUPABASE_URL`; migrations `0001_init.sql` + `0002_workflow_fields.sql` applied via Management API; RLS on; unauthenticated REST returns 401; scheduler job `prewise-tick` active (`*/5 * * * *`) and test tick returned HTTP 200. Test rows were truncated after verification, leaving a clean database.
+- Gemini: live extraction works with `gemini-3.5-flash-lite` (fallback `gemini-3.5-flash`); retired 2.5 models return 404 for new users. Prompt v2 default via `PROMPT_VERSION=v2`.
+- Gmail bot: not created; `GMAIL_ADDRESS` / `GMAIL_APP_PASSWORD` / `EMAIL_ALLOWLIST` empty, so outbound sends are simulated.
+- Cal.com: not configured; `CALCOM_EVENT_URL` / `CALCOM_WEBHOOK_SECRET` empty, so booking has no live URL and webhook returns 503 until set.
+- Local tooling: Python 3.13.1 (Vercel builds 3.12), FastAPI 0.100.0, Pydantic 2.12.5, httpx, uvicorn, python-dotenv; Node 24, npm 12.
+
+### Remaining user setup checklist
+
+1. Create/choose a bot Gmail, enable 2FA, create an app password; add `GMAIL_ADDRESS`, `GMAIL_APP_PASSWORD`, and test addresses in `EMAIL_ALLOWLIST` to `.env` and Vercel; redeploy; verify SMTP/IMAP.
+2. Create a Cal.com free event type with Google Meet; set `CALCOM_EVENT_URL` and `CALCOM_WEBHOOK_SECRET` locally/Vercel; point webhook at `https://prewise-api.vercel.app/webhooks/calcom`; verify booking webhook.
+3. Rotate the Vercel token after handoff and update local `.env` if further deploys are needed.
+4. Review assumptions/disclosure in `README.md`, record the 3-5 minute demo video, and complete final submission checks.
+
+## 6. Immediate next steps
+
+1. Finish docs and submission checklist; run final `python -m pytest -q`, `node --check web/app.js`, and live `/health`.
+2. Commit and push verified source to the approved GitHub repo; confirm no secrets are staged.
+3. Add one final live smoke lead after cleanup, or leave the database clean for the demo; record demo video (hot, warm, cold, adversarial + human review/demo clock).
+4. Once Gmail/Cal.com credentials exist, configure and verify live email/booking flows and redeploy.
+
+## 7. Risks / watch items
+
+- Gmail SMTP outbound from Vercel is unverified; fallback is Gmail API over HTTPS. Keep `EMAIL_ALLOWLIST` default-deny.
+- Cal.com webhook availability on free tier is unverified; fallback is booking-link/manual confirmation.
+- `DemoClock` is in-process and best-effort on serverless; fast-forward + tick is deterministic locally or on a warm instance, not durable across cold starts.
+- `/webhooks/leads` is intentionally open for the synthetic demo (guards, message limits, synthetic data only); add a shared webhook secret before non-synthetic public traffic.
+- Evaluation is a small single-run synthetic benchmark; holdout is 8 cases (one sensitive-guard miss in v2); do not treat it as a production guarantee.
+- Keep `.env`, scheduler SQL secrets, and any tokens out of git; Vercel CLI output previously exposed the token once, so rotate it.
+- OpenAI/OpenRouter and tracing were cut from v1; do not add scope unless the core deliverables and video are complete.
+
+## 8. Key commands (to extend as files are added)
+
+```powershell
+# local API (once scaffolded)
+python -m uvicorn api.index:app --reload
+# tests (once added; install pytest first)
+python -m pytest
+```
+
+## 9. Progress log
+
+- **2026-12-28:** Analysed brief vs plan. Locked stack: static HTML/JS UI, 36-case eval with 8 holdout, Gemini primary, Gmail + Cal.com. Accounts none yet. Created `PROJECT_CONTEXT.md` and `Project_Instruction.md`. Phase 0 started.
+- **2026-12-28:** Created project OpenCode skills and usage guide. Implemented Phase 1 core pipeline locally: `normalize.py`, `guards.py`, `scoring.py`, `state.py`, `templates.py`, `extraction.py` protocol, `repository.py` in-memory repo, `pipeline.py`; added `IngestRequest` plus migration `0002_workflow_fields.sql`. Verified with `python -m pytest -q`: 36 passed. LLM adapter, route and Supabase wiring remain; accounts still none.
+- **2026-12-28:** Added Gemini extractor adapter (`api/gemini.py`) with prompt v1 (`prompts/v1/system.txt`), 20s timeout, bounded retries, one repair attempt, fallback model, and `POST /webhooks/leads` with dependency injection (`api/runtime.py`) returning 503 when `GEMINI_API_KEY` is missing. Added tests for Gemini parsing/repair/retry/fallback and API routes; `python -m pytest -q`: 46 passed. Real API/Supabase still unverified; accounts still none.
+- **2026-12-28:** Session 3, Phase 2 harness: wrote frozen 36-case dataset (`eval/leads.jsonl`, 8 holdout, hand labels), eval runner/metrics/report (`eval/run.py`) with caching, dry-run pipeline execution, holdout aggregate-only reporting, latency and paid-price estimate; added Gemini usage tracking and source-only context; added `tests/test_eval.py` + usage test. `python -m pytest -q`: 54 passed. v1 baseline pending `GEMINI_API_KEY`; accounts still none.
+- **2026-12-28:** Session 4, Phase 3 locally: added allowlisted SMTP sending (`api/mail.py`), IMAP reply polling/parsing (`api/replies.py`), `POST /tasks/tick` with reply processing + 24h clarification timeout (`api/tasks.py`), Cal.com webhook verification/idempotent booking handling (`api/calcom.py`), admin review claim/outcome routes (`api/review.py`, `api/index.py`), runtime wiring, and tests (`test_mail.py`, `test_tasks.py`, `test_api_phase3.py`). `python -m pytest -q`: 76 passed. Static web UI next; external accounts/Gemini/Supabase still pending.
+- **2026-12-28:** Session 5, Phase 4 locally: added `DashboardService` (`api/dashboard.py`), admin lead list/detail/reply/tick/clock routes, `DemoClock` shared across pipeline/tasks/review, Pydantic view models, and static UI in `web/` (lead form, Instagram simulator, dashboard/search, lead detail/chat, human review queue, fast-forward/tick). Added `tests/test_api_dashboard.py` + `tests/test_web.py`; added configurable CORS for the static web origin (`CORS_ORIGINS`) with allowed admin header; `python -m pytest -q`: 83 passed. Verified `web/app.js` with `node --check` and ran headless Chrome QA (form/Instagram/dashboard/chat/review/fast-forward/tick, XSS rendering, mobile overflow) against the demo extractor + in-memory repo. Live Gemini/Supabase/deployment remains pending; accounts still none.
