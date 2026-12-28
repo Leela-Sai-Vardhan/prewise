@@ -4,9 +4,11 @@ import json
 import os
 import secrets
 from datetime import datetime
+from pathlib import Path
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from api.analytics import AnalyticsService
 from api.calcom import process_calcom_event, verify_calcom_signature
@@ -75,11 +77,6 @@ def require_admin(x_admin_token: str | None = Header(default=None, alias="X-Admi
 
 def require_cron(x_cron_secret: str | None = Header(default=None, alias="X-Cron-Secret")) -> None:
     _require_secret(x_cron_secret, "CRON_SECRET")
-
-
-@app.get("/")
-def root() -> dict[str, str]:
-    return {"service": "prewise-lead-automation", "status": "ok"}
 
 
 @app.get("/health")
@@ -349,3 +346,8 @@ def fast_forward_clock(
 ) -> ClockResult:
     now = clock.advance(payload.hours)
     return ClockResult(now=now, offset_hours=clock.offset_hours)
+
+
+_WEB_DIR = Path(__file__).resolve().parent.parent / "web"
+if _WEB_DIR.is_dir():
+    app.mount("/", StaticFiles(directory=str(_WEB_DIR), html=True), name="web")

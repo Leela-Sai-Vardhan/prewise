@@ -20,7 +20,7 @@ def test_health() -> None:
 def test_root() -> None:
     response = asyncio.run(_get("/"))
     assert response.status_code == 200
-    assert response.json()["status"] == "ok"
+    assert "Prewise Lead Automation" in response.text
 
 
 if __name__ == "__main__":

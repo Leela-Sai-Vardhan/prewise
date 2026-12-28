@@ -15,7 +15,13 @@ import {
 
 async function render(root) {
   const apiState = h("span", { class: "feedback", role: "status" });
-  const apiInput = h("input", { type: "url", value: apiBase(), placeholder: DEFAULT_API_BASE, spellcheck: "false", autocomplete: "off" });
+  const apiInput = h("input", {
+    type: "url",
+    value: apiBase(),
+    placeholder: DEFAULT_API_BASE || (typeof location !== "undefined" ? location.origin : "Same origin"),
+    spellcheck: "false",
+    autocomplete: "off",
+  });
   const tokenState = h("span", null);
   const tokenInput = h("input", { type: "password", placeholder: "Paste X-Admin-Token", autocomplete: "off" });
   const tokenFeedback = h("p", { class: "feedback", role: "status" });
@@ -34,7 +40,7 @@ async function render(root) {
       try {
         const saved = saveApiBase(apiInput.value);
         apiInput.value = saved;
-        apiState.textContent = `Saved. Requests now go to ${saved}.`;
+        apiState.textContent = `Saved. Requests now go to ${saved || "same origin"}.`;
         apiState.className = "feedback success";
         toast("API base saved to localStorage.", "success");
         const ok = await checkHealth();
@@ -49,7 +55,7 @@ async function render(root) {
     },
   },
   h("label", { class: "field" }, h("span", null, "API base URL"), apiInput,
-    h("span", { class: "hint" }, `Default: ${DEFAULT_API_BASE} · stored in localStorage under prewise_api_base`)),
+    h("span", { class: "hint" }, `Default: ${DEFAULT_API_BASE || "same origin"} · stored in localStorage under prewise_api_base`)),
   h("div", { class: "form-actions" },
     h("button", { class: "btn primary", type: "submit" }, "Save API base"),
     h("button", {

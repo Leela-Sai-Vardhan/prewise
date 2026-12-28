@@ -1,5 +1,5 @@
 export const API_STORAGE_KEY = "prewise_api_base";
-export const DEFAULT_API_BASE = "https://prewise-api.vercel.app";
+export const DEFAULT_API_BASE = "";
 
 export const session = {
   adminToken: "",
