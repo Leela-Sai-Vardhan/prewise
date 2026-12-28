@@ -154,10 +154,17 @@ class LeadPipeline:
             lead.updated_at = now
             self.repo.update_lead(lead)
 
+        inbound_bodies = [
+            msg.body.strip()
+            for msg in self.repo.list_messages(lead.id)
+            if msg.direction == "in" and msg.body and msg.body.strip()
+        ]
+        extraction_text = "\n\n".join(inbound_bodies) if inbound_bodies else normalized.message
+
         usage_before = self._usage_snapshot()
         try:
             extracted = self.extractor.extract(
-                normalized.message,
+                extraction_text,
                 context={"source": normalized.source.value},
             )
             if isinstance(extracted, dict):
@@ -179,7 +186,7 @@ class LeadPipeline:
         if fresh.opted_out or fresh.status == LeadStatus.OPTED_OUT:
             return self._handle_opt_out(fresh, event_id, normalized, guard, duplicate_lead, started, now)
 
-        validated = validate_extraction(raw_extraction, normalized.message)
+        validated = validate_extraction(raw_extraction, extraction_text)
         sensitive_flags = sorted(
             {*[SensitiveFlag(reason) for reason in guard.sensitive_reasons], *validated.sensitive_flags},
             key=lambda flag: flag.value,

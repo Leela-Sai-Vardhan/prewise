@@ -556,3 +556,79 @@ def test_identity_conflict_is_flagged_for_human_not_merged() -> None:
     ) == {lead_a.id, lead_b.id}
     assert any(a.type == "identity_conflict_flagged" for a in repo.list_activities(lead_a.id))
     assert any(a.type == "identity_conflict_flagged" for a in repo.list_activities(lead_b.id))
+
+
+def test_follow_up_reply_evaluates_full_inbound_conversation() -> None:
+    class MultiTurnExtractor:
+        model_name = "fake-model"
+        prompt_version = "v2"
+
+        def __init__(self) -> None:
+            self.seen: list[str] = []
+
+        def extract(self, message: str, context: dict | None = None) -> Extraction:
+            self.seen.append(message)
+            has_scope = "chat messenger" in message.lower()
+            has_influence = "convey your message" in message.lower()
+            if has_scope and has_influence:
+                return Extraction(
+                    service_fit=ServiceFit.IN_SCOPE,
+                    need_summary="chat messenger app",
+                    budget=BudgetLevel.ADEQUATE,
+                    timeline=Timeline.ONE_TO_3_MONTHS,
+                    decision_maker=DecisionMaker.INFLUENCE,
+                    evidence=[
+                        EvidenceItem(field=EvidenceField.SERVICE_FIT, quote="chat messenger application"),
+                        EvidenceItem(field=EvidenceField.BUDGET, quote="budget is 8k$"),
+                        EvidenceItem(field=EvidenceField.TIMELINE, quote="deadline is 2 months"),
+                        EvidenceItem(field=EvidenceField.DECISION_MAKER, quote="I can convey your message to them"),
+                    ],
+                )
+            return Extraction(
+                service_fit=ServiceFit.IN_SCOPE,
+                need_summary="chat messenger app",
+                budget=BudgetLevel.ADEQUATE,
+                timeline=Timeline.ONE_TO_3_MONTHS,
+                decision_maker=DecisionMaker.UNKNOWN,
+                evidence=[
+                    EvidenceItem(field=EvidenceField.SERVICE_FIT, quote="chat messenger application"),
+                    EvidenceItem(field=EvidenceField.BUDGET, quote="budget is 8k$"),
+                    EvidenceItem(field=EvidenceField.TIMELINE, quote="deadline is 2 months"),
+                ],
+            )
+
+    repo = InMemoryRepository()
+    extractor = MultiTurnExtractor()
+    pipeline = LeadPipeline(
+        repo=repo,
+        extractor=extractor,
+        booking_url="https://cal.com/example/30min",
+        clock=lambda: FIXED_NOW,
+    )
+
+    first = pipeline.process(
+        IngestRequest(
+            source=Source.WEBSITE,
+            source_event_id="evt-turn-1",
+            email="lead@example.com",
+            message="I want a chat messenger application, budget is 8k$ and deadline is 2 months.",
+        )
+    )
+    assert first.route == Route.CLARIFY
+    assert first.clarifying_questions == ["Are you the person who will make the final decision?"]
+
+    second = pipeline.process(
+        IngestRequest(
+            source=Source.EMAIL,
+            source_event_id="evt-turn-2",
+            email="lead@example.com",
+            message="Nope I am not, I am technical team. I can convey your message to them.",
+        )
+    )
+    assert second.lead_id == first.lead_id
+    assert len(extractor.seen) == 2
+    assert "chat messenger application" in extractor.seen[1]
+    assert "I can convey your message to them" in extractor.seen[1]
+    assert second.score is not None
+    assert second.score.label == ScoreLabel.HOT
+    assert second.route == Route.BOOK
