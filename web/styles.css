@@ -120,6 +120,7 @@ button:disabled { cursor: not-allowed; opacity: 0.55; }
   font-size: 13.5px;
   font-weight: 500;
   white-space: nowrap;
+  transition: background-color 0.14s ease, color 0.14s ease;
 }
 .nav-item:hover { background: var(--surface-3); color: var(--text); text-decoration: none; }
 .nav-item.active { background: var(--brand-soft); color: var(--brand); font-weight: 600; }
@@ -562,7 +563,7 @@ dialog.modal::backdrop { background: rgba(15, 23, 42, 0.4); }
 .chip.active { background: var(--brand-soft); border-color: var(--brand-border); color: var(--brand); }
 .chip .chip-count { font-size: 11px; color: var(--muted); }
 .chip.active .chip-count { color: var(--brand); }
-.review-alerts-scroll { max-height: 340px; overflow-y: auto; padding-right: 4px; }
+.review-alerts-scroll { max-height: 340px; overflow-y: auto; padding-right: 6px; scrollbar-width: thin; }
 .review-item { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); }
 .review-item + .review-item { margin-top: 10px; }
 .review-item.owned { border-color: var(--brand-border); box-shadow: inset 3px 0 0 var(--brand); }

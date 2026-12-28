@@ -28,9 +28,12 @@ function buildNav() {
     if (!pages.length) continue;
     nav.append(h("p", { class: "nav-section" }, group));
     for (const page of pages) {
-      nav.append(h("a", { class: "nav-item", href: `#/${page.id}`, dataset: { nav: page.id } },
+      const link = h("a", { class: "nav-item", href: `#/${page.id}`, dataset: { nav: page.id } },
         icon(page.icon),
-        h("span", { class: "nav-label" }, page.title)));
+        h("span", { class: "nav-label" }, page.title));
+      link.addEventListener("mouseenter", () => { loadPageModule(page).catch(() => {}); }, { once: true });
+      link.addEventListener("focus", () => { loadPageModule(page).catch(() => {}); }, { once: true });
+      nav.append(link);
     }
   }
 }
