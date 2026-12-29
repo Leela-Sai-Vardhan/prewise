@@ -15,6 +15,7 @@ const PAGES = [
 ];
 const GROUP_ORDER = ["Monitor", "Operations", "Workspace", "Capture"];
 const PAGE_CACHE = new Map();
+const SIDEBAR_KEY = "prewise_sidebar_collapsed";
 
 function icon(symbolId) {
   return h("svg", { class: "icon", "aria-hidden": "true" }, h("use", { href: `#${symbolId}` }));
@@ -28,7 +29,7 @@ function buildNav() {
     if (!pages.length) continue;
     nav.append(h("p", { class: "nav-section" }, group));
     for (const page of pages) {
-      const link = h("a", { class: "nav-item", href: `#/${page.id}`, dataset: { nav: page.id } },
+      const link = h("a", { class: "nav-item", href: `#/${page.id}`, title: `${page.title} — ${page.group}`, dataset: { nav: page.id } },
         icon(page.icon),
         h("span", { class: "nav-label" }, page.title));
       link.addEventListener("mouseenter", () => { loadPageModule(page).catch(() => {}); }, { once: true });
@@ -62,6 +63,8 @@ async function route() {
     history.replaceState(null, "", "#/overview");
   }
   closeDetailDrawer();
+  document.getElementById("pageGroup").textContent = page.group;
+  document.getElementById("pageIcon").querySelector("use").setAttribute("href", `#${page.icon}`);
   document.getElementById("pageTitle").textContent = page.title;
   document.getElementById("pageSubtitle").textContent = page.subtitle || "";
   document.title = `${page.title} · Prewise Lead Automation`;
@@ -95,6 +98,17 @@ function closeDrawerAndHash() {
   }
 }
 
+function applySidebarCollapsed(shell, toggle, collapsed, persist) {
+  shell.classList.toggle("sidebar-collapsed", collapsed);
+  const label = collapsed ? "Expand sidebar" : "Collapse sidebar";
+  toggle.setAttribute("aria-expanded", String(!collapsed));
+  toggle.setAttribute("aria-label", label);
+  toggle.title = `${label} ( [ )`;
+  if (persist) {
+    try { localStorage.setItem(SIDEBAR_KEY, collapsed ? "1" : "0"); } catch (_) { /* storage unavailable */ }
+  }
+}
+
 function wireShell() {
   window.addEventListener("hashchange", route);
   document.getElementById("refreshPage").addEventListener("click", () => { route(); });
@@ -105,7 +119,22 @@ function wireShell() {
   dialog.addEventListener("click", (event) => {
     if (event.target === dialog) closeModal();
   });
+  const shell = document.querySelector(".app-shell");
+  const sidebarToggle = document.getElementById("sidebarToggle");
+  let collapsed = false;
+  try { collapsed = localStorage.getItem(SIDEBAR_KEY) === "1"; } catch (_) { /* storage unavailable */ }
+  applySidebarCollapsed(shell, sidebarToggle, collapsed, false);
+  sidebarToggle.addEventListener("click", () => {
+    applySidebarCollapsed(shell, sidebarToggle, !shell.classList.contains("sidebar-collapsed"), true);
+  });
   document.addEventListener("keydown", (event) => {
+    const target = event.target;
+    const typing = target instanceof Element && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
+    if (event.key === "[" && !typing && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      event.preventDefault();
+      applySidebarCollapsed(shell, sidebarToggle, !shell.classList.contains("sidebar-collapsed"), true);
+      return;
+    }
     if (event.key === "Escape" && !document.getElementById("drawer").hidden) {
       closeDrawerAndHash();
     }

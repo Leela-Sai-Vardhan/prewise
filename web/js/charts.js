@@ -2,19 +2,19 @@ import { h, fmtNum, fmtPct, humanize } from "./core.js";
 
 const NS = "http://www.w3.org/2000/svg";
 const COLOR_HEX = {
-  brand: "#1d4ed8",
-  blue: "#2e90fa",
-  info: "#2e90fa",
-  green: "#17b26a",
-  hot: "#17b26a",
-  amber: "#f79009",
-  warm: "#f79009",
-  slate: "#98a2b3",
-  cold: "#98a2b3",
-  red: "#f04438",
-  violet: "#7a5af8",
+  brand: "#2563eb",
+  blue: "#3b82f6",
+  info: "#3b82f6",
+  green: "#059669",
+  hot: "#059669",
+  amber: "#d97706",
+  warm: "#d97706",
+  slate: "#94a3b8",
+  cold: "#94a3b8",
+  red: "#dc2626",
+  violet: "#7c3aed",
 };
-const PALETTE = ["#1d4ed8", "#2e90fa", "#17b26a", "#f79009", "#f04438", "#7a5af8", "#98a2b3", "#d0d5dd"];
+const PALETTE = ["#2563eb", "#3b82f6", "#059669", "#d97706", "#dc2626", "#7c3aed", "#94a3b8", "#cbd5e1"];
 
 function s(tag, attrs, ...children) {
   const el = document.createElementNS(NS, tag);
@@ -47,9 +47,9 @@ function legend(items) {
 }
 
 const TREND_SERIES = [
-  { key: "cold", label: "Cold", fill: "#98a2b3" },
-  { key: "warm", label: "Warm", fill: "#f79009" },
-  { key: "hot", label: "Hot", fill: "#17b26a" },
+  { key: "cold", label: "Cold", fill: "#94a3b8" },
+  { key: "warm", label: "Warm", fill: "#d97706" },
+  { key: "hot", label: "Hot", fill: "#059669" },
 ];
 
 export function trendChart(buckets) {
@@ -69,7 +69,7 @@ export function trendChart(buckets) {
   for (let i = 0; i <= ticks; i += 1) {
     const value = Math.round((maxTotal * i) / ticks);
     const y = top + plotH - (value / maxTotal) * plotH;
-    svg.append(s("line", { x1: left, x2: W - right, y1: y, y2: y, stroke: i === 0 ? "#cdd5df" : "#eef1f5", "stroke-width": 1 }));
+    svg.append(s("line", { x1: left, x2: W - right, y1: y, y2: y, stroke: i === 0 ? "#d7e0ee" : "#eef2f8", "stroke-width": 1 }));
     svg.append(s("text", { x: left - 6, y: y + 3.5, "text-anchor": "end" }, value));
   }
   const n = rows.length;
@@ -89,7 +89,7 @@ export function trendChart(buckets) {
       group.append(s("rect", { x, y: cursor, width: barW, height: Math.max(1, height), fill: series.fill, rx: 1 }));
     }
     if ((Number(bucket.leads) || 0) === 0) {
-      group.append(s("rect", { x, y: top + plotH - 1, width: barW, height: 1, fill: "#e3e8ef" }));
+      group.append(s("rect", { x, y: top + plotH - 1, width: barW, height: 1, fill: "#e3eaf5" }));
     }
     svg.append(group);
   });
@@ -133,7 +133,7 @@ export function donutChart(items, { centerLabel = "Total" } = {}) {
   const C = 2 * Math.PI * r;
   const svg = s("svg", { class: "donut-svg", viewBox: "0 0 120 120", role: "img", "aria-label": `${centerLabel}: ${total}` });
   if (total === 0) {
-    svg.append(s("circle", { cx: 60, cy: 60, r, fill: "none", stroke: "#e3e8ef", "stroke-width": 16 }));
+    svg.append(s("circle", { cx: 60, cy: 60, r, fill: "none", stroke: "#e3eaf5", "stroke-width": 16 }));
   } else {
     const group = s("g", { transform: "rotate(-90 60 60)" });
     let offset = 0;
@@ -213,6 +213,6 @@ export function messageLegend() {
 
 export function fieldLegend(v1Label = "Prompt v1", v2Label = "Prompt v2") {
   return h("div", { class: "chart-legend" },
-    h("span", { class: "legend-item" }, h("span", { class: "swatch", style: { background: "#98a2b3" }, "aria-hidden": "true" }), v1Label),
-    h("span", { class: "legend-item" }, h("span", { class: "swatch", style: { background: "#17b26a" }, "aria-hidden": "true" }), v2Label));
+    h("span", { class: "legend-item" }, h("span", { class: "swatch", style: { background: "#94a3b8" }, "aria-hidden": "true" }), v1Label),
+    h("span", { class: "legend-item" }, h("span", { class: "swatch", style: { background: "#059669" }, "aria-hidden": "true" }), v2Label));
 }
