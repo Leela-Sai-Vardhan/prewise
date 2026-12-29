@@ -6,13 +6,14 @@ This file holds standing instructions and working preferences for this project. 
 
 1. `PROJECT_CONTEXT.md` — current state, locked decisions, account status, progress log
 2. `Project_Instruction.md` — this file, rules and preferences
-3. `Prewise_Implementation_Plan.md` — full plan (aligned with locked decisions)
-4. `README.md` — setup and run instructions
-5. `AI_Engineer_Assignment_Lead_Automation_Candidate.pdf` — the original brief
+3. `graphify-out/GRAPH_REPORT.md` — persistent knowledge graph memory (query `graphify-out/graph.json` before broad exploration)
+4. `Prewise_Implementation_Plan.md` — full plan (aligned with locked decisions)
+5. `README.md` — setup and run instructions
+6. `AI_Engineer_Assignment_Lead_Automation_Candidate.pdf` — the original brief
 
 ## Standing rules
 
-- **Update memory:** after every meaningful execution, append to the progress log in `PROJECT_CONTEXT.md` and update any changed status/decisions. If a preference changes, edit this file too.
+- **Update memory:** after every meaningful execution, append to the progress log in `PROJECT_CONTEXT.md` and update any changed status/decisions. If a preference changes, edit this file too. After structural code or doc changes, refresh the knowledge graph via `/graphify . --update` so `graphify-out/graph.json` and `graphify-out/GRAPH_REPORT.md` stay current.
 - **Keep it organized:** small, clean modules; one concern per file; no speculative abstractions; no boilerplate "for later".
 - **No secrets:** never write keys, tokens, app passwords, or service-role keys into code, docs, shell history, or git. Use `.env` locally and Vercel env vars in production; `.env.example` documents names only.
 - **Zero cost:** free tiers only. No paid services, no extra accounts to bypass limits.

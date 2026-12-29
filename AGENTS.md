@@ -4,9 +4,10 @@ Read these before any work, in order:
 
 1. `PROJECT_CONTEXT.md` — current state, locked decisions, account status, progress log
 2. `Project_Instruction.md` — standing rules and working preferences
-3. `Prewise_Implementation_Plan.md` — implementation plan
-4. `README.md` — setup, status, and deployment notes
-5. `AI_Engineer_Assignment_Lead_Automation_Candidate.pdf` — assignment brief
+3. `graphify-out/GRAPH_REPORT.md` (and `graphify-out/graph.json`) — persistent knowledge graph memory of codebase & docs (use `/graphify query` or `graphify` skill before broad file reads)
+4. `Prewise_Implementation_Plan.md` — implementation plan
+5. `README.md` — setup, status, and deployment notes
+6. `AI_Engineer_Assignment_Lead_Automation_Candidate.pdf` — assignment brief
 
 ## Project skills
 
