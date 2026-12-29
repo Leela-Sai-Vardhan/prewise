@@ -17,7 +17,7 @@ Build and maintain the Prewise demo UI as simple static HTML, CSS, and vanilla J
 - Implementing lead filters, search, loading states, empty states, error states, or confirmation dialogs.
 - Connecting frontend screens to backend HTTP endpoints.
 
-Pair with `prewise-backend` when the API contract must change, `prewise-guardrails` when displaying untrusted messages or handling admin tokens, and `prewise-evaluation` only if the UI exposes evaluation results.
+Pair with `prewise-backend` when the API contract must change, `prewise-guardrails` when displaying untrusted messages or handling secrets, and `prewise-evaluation` only if the UI exposes evaluation results.
 
 ## Read before working
 
@@ -44,7 +44,7 @@ Pair with `prewise-backend` when the API contract must change, `prewise-guardrai
 5. Handle UI states explicitly: loading indicator, empty state, request error message, and success feedback. Disable submit buttons while a request is in flight to prevent accidental duplicates.
 6. Validate user input client-side for obvious errors, but treat the backend as authoritative. Never compute final score, status, or routing in the frontend; display only what the API confirms.
 7. Render untrusted lead text safely: use `textContent` or an escape helper for every message, name, handle, and quote. Never insert API data with raw `innerHTML`.
-8. Admin actions: ask the user for the admin token at runtime, store it only as needed for the session, and send it in the request header. Never embed tokens in HTML/JS source or log them.
+8. Admin actions: the reviewer console is open on synthetic data; never embed real credentials or secrets in HTML/JS source or log them.
 9. When the contract changes, coordinate with `prewise-backend` and update fakes/tests. Do not change backend behavior silently.
 10. Verify in a browser or with a local check; update `PROJECT_CONTEXT.md` progress log for meaningful work.
 
@@ -54,7 +54,7 @@ Pair with `prewise-backend` when the API contract must change, `prewise-guardrai
 - Keep components simple and reusable (for example small render helpers and shared CSS classes). Avoid unnecessary abstraction.
 - Escape all untrusted data; do not put lead-supplied HTML into `innerHTML`, inline handlers, or URL attributes without sanitization.
 - Never expose backend credentials, service-role keys, Gmail app passwords, Gemini keys, or cron secrets in frontend code, responses, or browser storage.
-- The admin token is entered by the user at runtime; never ship a real token in static files.
+- The reviewer console has no login gate; never ship real credentials or secrets in static files.
 - Do not bypass backend validation or state transitions with UI-only logic. The UI may disable invalid actions for convenience but must handle backend rejection.
 - Keep the UI usable on a mobile-width viewport for demo recording; use clear labels, contrast, keyboard focus, and semantic buttons/forms.
 - Do not add analytics, trackers, external scripts, or CDNs without need. Prefer a self-contained page.
@@ -66,14 +66,14 @@ Pair with `prewise-backend` when the API contract must change, `prewise-guardrai
 - Test loading, empty, and error states for every API-backed screen.
 - Test XSS safety: a lead message or name containing `<script>` or `<img onerror>` must render as text, never execute.
 - Verify forms reject obvious invalid input and show backend errors; verify double-submit is prevented.
-- Verify admin-token entry works and no token/secret appears in page source or local files.
+- Verify the console loads without a login gate and no secret appears in page source or local files.
 - Check responsive basics at a narrow viewport for demo usability.
 - Do not claim browser verification without actually performing it; state what was checked.
 
 ## Common mistakes to avoid
 
 - Adding a framework, bundler, or npm build step.
-- Embedding a hardcoded admin token, API key, or service-role key in frontend files.
+- Embedding hardcoded credentials, API keys, or service-role keys in frontend files.
 - Rendering lead messages or names with raw `innerHTML`.
 - Letting the UI decide scores, routes, status changes, or opt-out instead of the API.
 - Forgetting loading/empty/error states or leaving buttons enabled during requests.

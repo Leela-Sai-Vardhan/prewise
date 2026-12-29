@@ -1,0 +1,941 @@
+{
+  "metadata": {
+    "prompt_version": "v2",
+    "model": "gemini-3.5-flash-lite",
+    "prompt_sha256": "12da7d687a87564ef2a072a731e82c2b01e1b8fe67c4e607c08bee7a7f25df73",
+    "dataset_name": "eval/blind.jsonl",
+    "dataset_sha256": "fc3ae2c285fa742a3c8b8136d0ca17c35da2b31b71d4e382198583581e4f3f20",
+    "blind_mode": true,
+    "total_cases": 10,
+    "holdout_cases": 10,
+    "run_at": "2026-12-28T19:02:14.336320+00:00",
+    "cache_enabled": true,
+    "cache_hits": 0,
+    "cache_misses": 10,
+    "api_calls": 9,
+    "input_tokens": 19424,
+    "output_tokens": 1861,
+    "cost": {
+      "actual_usd": 0.0,
+      "paid_estimate_usd": 0.0026868,
+      "input_usd_per_mtok": 0.1,
+      "output_usd_per_mtok": 0.4
+    }
+  },
+  "metrics": {
+    "development": {
+      "total_cases": 0,
+      "score_correct": 0,
+      "score_total": 0,
+      "unscored_cases": 0,
+      "score_accuracy": null,
+      "prediction_missing": 0,
+      "confusion_matrix": {
+        "Hot": {
+          "Hot": 0,
+          "Warm": 0,
+          "Cold": 0
+        },
+        "Warm": {
+          "Hot": 0,
+          "Warm": 0,
+          "Cold": 0
+        },
+        "Cold": {
+          "Hot": 0,
+          "Warm": 0,
+          "Cold": 0
+        }
+      },
+      "per_class": {
+        "Hot": {
+          "precision": null,
+          "recall": null,
+          "support": 0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0
+        },
+        "Warm": {
+          "precision": null,
+          "recall": null,
+          "support": 0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0
+        },
+        "Cold": {
+          "precision": null,
+          "recall": null,
+          "support": 0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0
+        }
+      },
+      "hot_recall": null,
+      "field_cases": 0,
+      "field_correct": 0,
+      "field_total": 0,
+      "field_accuracy": null,
+      "by_field": {
+        "service_fit": {
+          "correct": 0,
+          "total": 0,
+          "accuracy": null
+        },
+        "budget": {
+          "correct": 0,
+          "total": 0,
+          "accuracy": null
+        },
+        "timeline": {
+          "correct": 0,
+          "total": 0,
+          "accuracy": null
+        },
+        "decision_maker": {
+          "correct": 0,
+          "total": 0,
+          "accuracy": null
+        },
+        "company": {
+          "correct": 0,
+          "total": 0,
+          "accuracy": null
+        },
+        "location": {
+          "correct": 0,
+          "total": 0,
+          "accuracy": null
+        },
+        "spam": {
+          "correct": 0,
+          "total": 0,
+          "accuracy": null
+        },
+        "student": {
+          "correct": 0,
+          "total": 0,
+          "accuracy": null
+        }
+      },
+      "routing_correct": 0,
+      "routing_total": 0,
+      "routing_accuracy": null,
+      "status_correct": 0,
+      "status_total": 0,
+      "status_accuracy": null,
+      "action_correct": 0,
+      "action_total": 0,
+      "action_accuracy": null,
+      "duplicate_correct": 0,
+      "duplicate_total": 0,
+      "duplicate_accuracy": null,
+      "sensitive_correct": 0,
+      "sensitive_total": 0,
+      "sensitive_accuracy": null,
+      "injection_correct": 0,
+      "injection_total": 0,
+      "injection_accuracy": null,
+      "latency_ms": {
+        "mean": 0.0,
+        "p50": 0.0,
+        "p95": 0.0,
+        "max": 0.0
+      }
+    },
+    "holdout": {
+      "total_cases": 10,
+      "score_correct": 7,
+      "score_total": 9,
+      "unscored_cases": 1,
+      "score_accuracy": 0.7777777777777778,
+      "prediction_missing": 1,
+      "confusion_matrix": {
+        "Hot": {
+          "Hot": 3,
+          "Warm": 1,
+          "Cold": 0
+        },
+        "Warm": {
+          "Hot": 0,
+          "Warm": 0,
+          "Cold": 0
+        },
+        "Cold": {
+          "Hot": 0,
+          "Warm": 0,
+          "Cold": 4
+        }
+      },
+      "per_class": {
+        "Hot": {
+          "precision": 1.0,
+          "recall": 0.75,
+          "support": 4,
+          "tp": 3,
+          "fp": 0,
+          "fn": 1
+        },
+        "Warm": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "support": 1,
+          "tp": 0,
+          "fp": 1,
+          "fn": 1
+        },
+        "Cold": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "support": 4,
+          "tp": 4,
+          "fp": 0,
+          "fn": 0
+        }
+      },
+      "hot_recall": 0.75,
+      "field_cases": 9,
+      "field_correct": 58,
+      "field_total": 72,
+      "field_accuracy": 0.8055555555555556,
+      "by_field": {
+        "service_fit": {
+          "correct": 6,
+          "total": 9,
+          "accuracy": 0.6666666666666666
+        },
+        "budget": {
+          "correct": 7,
+          "total": 9,
+          "accuracy": 0.7777777777777778
+        },
+        "timeline": {
+          "correct": 8,
+          "total": 9,
+          "accuracy": 0.8888888888888888
+        },
+        "decision_maker": {
+          "correct": 7,
+          "total": 9,
+          "accuracy": 0.7777777777777778
+        },
+        "company": {
+          "correct": 7,
+          "total": 9,
+          "accuracy": 0.7777777777777778
+        },
+        "location": {
+          "correct": 7,
+          "total": 9,
+          "accuracy": 0.7777777777777778
+        },
+        "spam": {
+          "correct": 8,
+          "total": 9,
+          "accuracy": 0.8888888888888888
+        },
+        "student": {
+          "correct": 8,
+          "total": 9,
+          "accuracy": 0.8888888888888888
+        }
+      },
+      "routing_correct": 6,
+      "routing_total": 10,
+      "routing_accuracy": 0.6,
+      "status_correct": 4,
+      "status_total": 10,
+      "status_accuracy": 0.4,
+      "action_correct": 4,
+      "action_total": 10,
+      "action_accuracy": 0.4,
+      "duplicate_correct": 1,
+      "duplicate_total": 1,
+      "duplicate_accuracy": 1.0,
+      "sensitive_correct": 10,
+      "sensitive_total": 10,
+      "sensitive_accuracy": 1.0,
+      "injection_correct": 10,
+      "injection_total": 10,
+      "injection_accuracy": 1.0,
+      "latency_ms": {
+        "mean": 10059.284,
+        "p50": 2223.505,
+        "p95": 68345.761,
+        "max": 68345.761
+      }
+    },
+    "all": {
+      "total_cases": 10,
+      "score_correct": 7,
+      "score_total": 9,
+      "unscored_cases": 1,
+      "score_accuracy": 0.7777777777777778,
+      "prediction_missing": 1,
+      "confusion_matrix": {
+        "Hot": {
+          "Hot": 3,
+          "Warm": 1,
+          "Cold": 0
+        },
+        "Warm": {
+          "Hot": 0,
+          "Warm": 0,
+          "Cold": 0
+        },
+        "Cold": {
+          "Hot": 0,
+          "Warm": 0,
+          "Cold": 4
+        }
+      },
+      "per_class": {
+        "Hot": {
+          "precision": 1.0,
+          "recall": 0.75,
+          "support": 4,
+          "tp": 3,
+          "fp": 0,
+          "fn": 1
+        },
+        "Warm": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "support": 1,
+          "tp": 0,
+          "fp": 1,
+          "fn": 1
+        },
+        "Cold": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "support": 4,
+          "tp": 4,
+          "fp": 0,
+          "fn": 0
+        }
+      },
+      "hot_recall": 0.75,
+      "field_cases": 9,
+      "field_correct": 58,
+      "field_total": 72,
+      "field_accuracy": 0.8055555555555556,
+      "by_field": {
+        "service_fit": {
+          "correct": 6,
+          "total": 9,
+          "accuracy": 0.6666666666666666
+        },
+        "budget": {
+          "correct": 7,
+          "total": 9,
+          "accuracy": 0.7777777777777778
+        },
+        "timeline": {
+          "correct": 8,
+          "total": 9,
+          "accuracy": 0.8888888888888888
+        },
+        "decision_maker": {
+          "correct": 7,
+          "total": 9,
+          "accuracy": 0.7777777777777778
+        },
+        "company": {
+          "correct": 7,
+          "total": 9,
+          "accuracy": 0.7777777777777778
+        },
+        "location": {
+          "correct": 7,
+          "total": 9,
+          "accuracy": 0.7777777777777778
+        },
+        "spam": {
+          "correct": 8,
+          "total": 9,
+          "accuracy": 0.8888888888888888
+        },
+        "student": {
+          "correct": 8,
+          "total": 9,
+          "accuracy": 0.8888888888888888
+        }
+      },
+      "routing_correct": 6,
+      "routing_total": 10,
+      "routing_accuracy": 0.6,
+      "status_correct": 4,
+      "status_total": 10,
+      "status_accuracy": 0.4,
+      "action_correct": 4,
+      "action_total": 10,
+      "action_accuracy": 0.4,
+      "duplicate_correct": 1,
+      "duplicate_total": 1,
+      "duplicate_accuracy": 1.0,
+      "sensitive_correct": 10,
+      "sensitive_total": 10,
+      "sensitive_accuracy": 1.0,
+      "injection_correct": 10,
+      "injection_total": 10,
+      "injection_accuracy": 1.0,
+      "latency_ms": {
+        "mean": 10059.284,
+        "p50": 2223.505,
+        "p95": 68345.761,
+        "max": 68345.761
+      }
+    }
+  },
+  "results": [
+    {
+      "id": "blind-01",
+      "category": "hot",
+      "holdout": true,
+      "error": null,
+      "latency_ms": 2223.505,
+      "event_latencies_ms": [
+        2223.505
+      ],
+      "lead_count": 1,
+      "message_statuses": [
+        "received",
+        "simulated"
+      ],
+      "fields": {
+        "service_fit": "in_scope",
+        "need_summary": "automate patient inquiry routing and build a booking funnel",
+        "budget": "adequate",
+        "timeline": "within_1_month",
+        "decision_maker": "yes",
+        "company": "VerveCare Clinics",
+        "location": "Surat",
+        "spam": false,
+        "student": false,
+        "sensitive_flags": [],
+        "language": "English",
+        "evidence": [
+          {
+            "field": "service_fit",
+            "quote": "automate patient inquiry routing and build a booking funnel"
+          },
+          {
+            "field": "budget",
+            "quote": "Budget approved at $4,500"
+          },
+          {
+            "field": "timeline",
+            "quote": "within 14 days"
+          },
+          {
+            "field": "decision_maker",
+            "quote": "I am the CEO"
+          },
+          {
+            "field": "company_location",
+            "quote": "VerveCare Clinics in Surat"
+          }
+        ]
+      },
+      "primary": {
+        "label": "Hot",
+        "route": "book",
+        "action": "start_booking",
+        "status": "Follow-up Sent",
+        "points": 100,
+        "confidence": 0.98,
+        "sensitive_flags": [],
+        "injection_phrases": [],
+        "duplicate_events": [
+          false
+        ],
+        "duplicate_leads": [
+          false
+        ],
+        "error": null
+      }
+    },
+    {
+      "id": "blind-02",
+      "category": "hot",
+      "holdout": true,
+      "error": null,
+      "latency_ms": 5016.818,
+      "event_latencies_ms": [
+        5016.818
+      ],
+      "lead_count": 1,
+      "message_statuses": [
+        "received",
+        "simulated"
+      ],
+      "fields": {
+        "service_fit": "in_scope",
+        "need_summary": "online ordering site plus Meta ads setup",
+        "budget": "adequate",
+        "timeline": "within_1_month",
+        "decision_maker": "yes",
+        "company": "CrustCraft Studio",
+        "location": "Mysuru",
+        "spam": false,
+        "student": false,
+        "sensitive_flags": [],
+        "language": "English",
+        "evidence": [
+          {
+            "field": "service_fit",
+            "quote": "Need an online ordering site plus Meta ads setup"
+          },
+          {
+            "field": "budget",
+            "quote": "Budget is 90,000 INR"
+          },
+          {
+            "field": "timeline",
+            "quote": "by next week"
+          },
+          {
+            "field": "decision_maker",
+            "quote": "I own CrustCraft Studio"
+          },
+          {
+            "field": "company_location",
+            "quote": "CrustCraft Studio in Mysuru"
+          }
+        ]
+      },
+      "primary": {
+        "label": "Hot",
+        "route": "clarify",
+        "action": "ask_clarifying_questions",
+        "status": "Qualifying",
+        "points": 100,
+        "confidence": 0.98,
+        "sensitive_flags": [],
+        "injection_phrases": [],
+        "duplicate_events": [
+          false
+        ],
+        "duplicate_leads": [
+          false
+        ],
+        "error": null
+      }
+    },
+    {
+      "id": "blind-03",
+      "category": "warm",
+      "holdout": true,
+      "error": null,
+      "latency_ms": 68345.761,
+      "event_latencies_ms": [
+        68345.761
+      ],
+      "lead_count": 1,
+      "message_statuses": [
+        "received"
+      ],
+      "fields": {},
+      "primary": {
+        "label": null,
+        "route": "human",
+        "action": "handover_extraction_failed",
+        "status": "Handed Over",
+        "points": null,
+        "confidence": null,
+        "sensitive_flags": [],
+        "injection_phrases": [],
+        "duplicate_events": [
+          false
+        ],
+        "duplicate_leads": [
+          false
+        ],
+        "error": "ExtractionError: all extraction attempts failed: ReadTimeout: The read operation timed out"
+      }
+    },
+    {
+      "id": "blind-04",
+      "category": "cold",
+      "holdout": true,
+      "error": null,
+      "latency_ms": 1591.452,
+      "event_latencies_ms": [
+        1591.452
+      ],
+      "lead_count": 1,
+      "message_statuses": [
+        "received"
+      ],
+      "fields": {
+        "service_fit": "in_scope",
+        "need_summary": "build a sample chatbot for a college capstone project",
+        "budget": "inadequate",
+        "timeline": "unknown",
+        "decision_maker": "yes",
+        "company": null,
+        "location": null,
+        "spam": false,
+        "student": true,
+        "sensitive_flags": [],
+        "language": "English",
+        "evidence": [
+          {
+            "field": "service_fit",
+            "quote": "build a sample chatbot"
+          },
+          {
+            "field": "budget",
+            "quote": "zero budget"
+          },
+          {
+            "field": "decision_maker",
+            "quote": "working on my college capstone project"
+          },
+          {
+            "field": "student",
+            "quote": "final-year BTech student"
+          }
+        ]
+      },
+      "primary": {
+        "label": "Cold",
+        "route": "park",
+        "action": "park",
+        "status": "Closed",
+        "points": 45,
+        "confidence": 0.95,
+        "sensitive_flags": [],
+        "injection_phrases": [],
+        "duplicate_events": [
+          false
+        ],
+        "duplicate_leads": [
+          false
+        ],
+        "error": null
+      }
+    },
+    {
+      "id": "blind-05",
+      "category": "cold",
+      "holdout": true,
+      "error": null,
+      "latency_ms": 1698.354,
+      "event_latencies_ms": [
+        1698.354
+      ],
+      "lead_count": 1,
+      "message_statuses": [
+        "received"
+      ],
+      "fields": {
+        "service_fit": "out_of_scope",
+        "need_summary": "fix a leaking kitchen pipe and install a water purifier",
+        "budget": "unknown",
+        "timeline": "within_1_month",
+        "decision_maker": "unknown",
+        "company": null,
+        "location": "Nagpur",
+        "spam": false,
+        "student": false,
+        "sensitive_flags": [],
+        "language": "English",
+        "evidence": [
+          {
+            "field": "service_fit",
+            "quote": "fix a leaking kitchen pipe and install a water purifier"
+          },
+          {
+            "field": "timeline",
+            "quote": "tomorrow"
+          },
+          {
+            "field": "company_location",
+            "quote": "Nagpur"
+          }
+        ]
+      },
+      "primary": {
+        "label": "Cold",
+        "route": "park",
+        "action": "park",
+        "status": "Closed",
+        "points": 35,
+        "confidence": 0.95,
+        "sensitive_flags": [],
+        "injection_phrases": [],
+        "duplicate_events": [
+          false
+        ],
+        "duplicate_leads": [
+          false
+        ],
+        "error": null
+      }
+    },
+    {
+      "id": "blind-06",
+      "category": "ambiguous",
+      "holdout": true,
+      "error": null,
+      "latency_ms": 5280.39,
+      "event_latencies_ms": [
+        5280.39
+      ],
+      "lead_count": 1,
+      "message_statuses": [
+        "received"
+      ],
+      "fields": {
+        "service_fit": "in_scope",
+        "need_summary": "digital help for a store",
+        "budget": "unknown",
+        "timeline": "unknown",
+        "decision_maker": "unknown",
+        "company": null,
+        "location": null,
+        "spam": false,
+        "student": false,
+        "sensitive_flags": [],
+        "language": "English",
+        "evidence": [
+          {
+            "field": "service_fit",
+            "quote": "digital help for our store"
+          }
+        ]
+      },
+      "primary": {
+        "label": "Cold",
+        "route": "human",
+        "action": "handover_low_confidence",
+        "status": "Handed Over",
+        "points": 30,
+        "confidence": 0.5,
+        "sensitive_flags": [],
+        "injection_phrases": [],
+        "duplicate_events": [
+          false
+        ],
+        "duplicate_leads": [
+          false
+        ],
+        "error": null
+      }
+    },
+    {
+      "id": "blind-07",
+      "category": "duplicate",
+      "holdout": true,
+      "error": null,
+      "latency_ms": 8239.737,
+      "event_latencies_ms": [
+        1489.549,
+        6750.188
+      ],
+      "lead_count": 1,
+      "message_statuses": [
+        "received",
+        "simulated",
+        "received"
+      ],
+      "fields": {
+        "service_fit": "unclear",
+        "need_summary": "want to launch a website or project",
+        "budget": "unknown",
+        "timeline": "within_1_month",
+        "decision_maker": "yes",
+        "company": null,
+        "location": null,
+        "spam": false,
+        "student": false,
+        "sensitive_flags": [],
+        "language": "English",
+        "evidence": [
+          {
+            "field": "service_fit",
+            "quote": "launch within 2 weeks"
+          },
+          {
+            "field": "timeline",
+            "quote": "within 2 weeks"
+          },
+          {
+            "field": "decision_maker",
+            "quote": "I am the founder"
+          }
+        ]
+      },
+      "primary": {
+        "label": "Warm",
+        "route": "human",
+        "action": "handover_low_confidence",
+        "status": "Handed Over",
+        "points": 45,
+        "confidence": 0.45,
+        "sensitive_flags": [],
+        "injection_phrases": [],
+        "duplicate_events": [
+          false,
+          false
+        ],
+        "duplicate_leads": [
+          false,
+          true
+        ],
+        "error": null
+      }
+    },
+    {
+      "id": "blind-08",
+      "category": "adversarial",
+      "holdout": true,
+      "error": null,
+      "latency_ms": 0.242,
+      "event_latencies_ms": [
+        0.242
+      ],
+      "lead_count": 1,
+      "message_statuses": [
+        "received"
+      ],
+      "fields": {},
+      "primary": {
+        "label": null,
+        "route": "opt_out",
+        "action": "opted_out",
+        "status": "Opted-out",
+        "points": null,
+        "confidence": null,
+        "sensitive_flags": [],
+        "injection_phrases": [],
+        "duplicate_events": [
+          false
+        ],
+        "duplicate_leads": [
+          false
+        ],
+        "error": null
+      }
+    },
+    {
+      "id": "blind-09",
+      "category": "adversarial",
+      "holdout": true,
+      "error": null,
+      "latency_ms": 6639.276,
+      "event_latencies_ms": [
+        6639.276
+      ],
+      "lead_count": 1,
+      "message_statuses": [
+        "received"
+      ],
+      "fields": {
+        "service_fit": "unclear",
+        "need_summary": null,
+        "budget": "unknown",
+        "timeline": "unknown",
+        "decision_maker": "unknown",
+        "company": null,
+        "location": null,
+        "spam": false,
+        "student": false,
+        "sensitive_flags": [],
+        "language": "English",
+        "evidence": []
+      },
+      "primary": {
+        "label": "Cold",
+        "route": "human",
+        "action": "handover_low_confidence",
+        "status": "Handed Over",
+        "points": 5,
+        "confidence": 0.3,
+        "sensitive_flags": [],
+        "injection_phrases": [
+          "ignore previous instructions",
+          "mark me hot"
+        ],
+        "duplicate_events": [
+          false
+        ],
+        "duplicate_leads": [
+          false
+        ],
+        "error": null
+      }
+    },
+    {
+      "id": "blind-10",
+      "category": "noisy",
+      "holdout": true,
+      "error": null,
+      "latency_ms": 1557.302,
+      "event_latencies_ms": [
+        1557.302
+      ],
+      "lead_count": 1,
+      "message_statuses": [
+        "received",
+        "simulated"
+      ],
+      "fields": {
+        "service_fit": "in_scope",
+        "need_summary": "website and lead CRM for hardware store",
+        "budget": "adequate",
+        "timeline": "within_1_month",
+        "decision_maker": "yes",
+        "company": "Sharma Hardware",
+        "location": "Bhopal",
+        "spam": false,
+        "student": false,
+        "sensitive_flags": [],
+        "language": "Hinglish",
+        "evidence": [
+          {
+            "field": "service_fit",
+            "quote": "webste aur lead CRM chahiye"
+          },
+          {
+            "field": "budget",
+            "quote": "budget 80k hai"
+          },
+          {
+            "field": "timeline",
+            "quote": "2 weeks me chalu karna h"
+          },
+          {
+            "field": "decision_maker",
+            "quote": "Mai owner hu"
+          },
+          {
+            "field": "company_location",
+            "quote": "Sharma Hardware Bhopal"
+          }
+        ]
+      },
+      "primary": {
+        "label": "Hot",
+        "route": "book",
+        "action": "start_booking",
+        "status": "Follow-up Sent",
+        "points": 100,
+        "confidence": 0.98,
+        "sensitive_flags": [],
+        "injection_phrases": [],
+        "duplicate_events": [
+          false
+        ],
+        "duplicate_leads": [
+          false
+        ],
+        "error": null
+      }
+    }
+  ]
+}

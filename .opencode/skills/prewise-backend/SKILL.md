@@ -38,7 +38,7 @@ Pair with `prewise-database` for schema or repository changes, `prewise-guardrai
 5. Make webhook processing idempotent before any side effect: record the event by its unique idempotency key, and return a safe result for duplicates. Use a unique `send_key` for outbound messages so retries cannot double-send.
 6. Enforce state changes through the Python transition table. Never accept a client-supplied status or trust an LLM to change status.
 7. Handle failures explicitly: request validation, timeouts, bounded retries with backoff, one repair attempt for malformed LLM output, model fallback, then error queue plus human handover. Do not swallow exceptions or return 200 for failed processing.
-8. Protect sensitive endpoints: admin routes require `ADMIN_TOKEN`; `/tasks/tick` requires `CRON_SECRET`; `/health` stays public. Mask email and phone in logs and audit input.
+8. Keep the reviewer console open on synthetic data, `/tasks/tick` protected by `CRON_SECRET`, and `/health` public. Mask email and phone in logs and audit input.
 9. For real email sends, check `EMAIL_ALLOWLIST`, opt-out status, status rules, and the automated-message limit immediately before sending. Non-allowlisted recipients are logged as simulated, never sent.
 10. Add or update tests in `tests/`. Run `python -m pytest -q` and the relevant direct self-check. Do not claim success without command output.
 11. Append a concise entry to `PROJECT_CONTEXT.md` progress log and update status if the phase changed.

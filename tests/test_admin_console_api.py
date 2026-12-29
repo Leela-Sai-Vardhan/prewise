@@ -38,7 +38,6 @@ MEDIUM_MESSAGE = (
     "We need a website redesign. Budget is around 2000 dollars maybe. "
     "We want to launch later this year. I handle marketing decisions."
 )
-ADMIN = {"X-Admin-Token": "console-test"}
 
 
 class MutableClock:
@@ -193,14 +192,13 @@ def test_query_leads_filters_paginates_and_sets_total_header(monkeypatch) -> Non
     )
     pipeline = hot_pipeline
     service = DashboardService(repo=repo, pipeline=pipeline)
-    monkeypatch.setenv("ADMIN_TOKEN", "console-test")
     app.dependency_overrides[get_dashboard_service] = lambda: service
     try:
         page = asyncio.run(
             _request(
                 "GET",
                 "/admin/leads",
-                headers={**ADMIN, "Origin": "http://localhost:5500"},
+                headers={"Origin": "http://localhost:5500"},
                 params={"limit": 2, "sort": "created_at", "order": "desc"},
             )
         )
@@ -210,46 +208,45 @@ def test_query_leads_filters_paginates_and_sets_total_header(monkeypatch) -> Non
         assert [row["id"] for row in page.json()] == [unscored_id, warm_id]
 
         second = asyncio.run(
-            _request("GET", "/admin/leads", headers=ADMIN, params={"limit": 2, "offset": 2, "sort": "created_at", "order": "desc"})
+            _request("GET", "/admin/leads", params={"limit": 2, "offset": 2, "sort": "created_at", "order": "desc"})
         )
         assert second.headers["x-total-count"] == "3"
         assert [row["id"] for row in second.json()] == [hot_id]
 
-        legacy = asyncio.run(_request("GET", "/admin/leads", headers=ADMIN))
+        legacy = asyncio.run(_request("GET", "/admin/leads"))
         assert legacy.status_code == 200
         assert len(legacy.json()) == 3
 
-        hot = asyncio.run(_request("GET", "/admin/leads", headers=ADMIN, params={"classification": "hot"}))
+        hot = asyncio.run(_request("GET", "/admin/leads", params={"classification": "hot"}))
         assert [row["id"] for row in hot.json()] == [hot_id]
-        unscored = asyncio.run(_request("GET", "/admin/leads", headers=ADMIN, params={"classification": "unscored"}))
+        unscored = asyncio.run(_request("GET", "/admin/leads", params={"classification": "unscored"}))
         assert [row["id"] for row in unscored.json()] == [unscored_id]
 
-        searched = asyncio.run(_request("GET", "/admin/leads", headers=ADMIN, params={"q": "ASHA"}))
+        searched = asyncio.run(_request("GET", "/admin/leads", params={"q": "ASHA"}))
         assert [row["id"] for row in searched.json()] == [hot_id]
 
-        by_source = asyncio.run(_request("GET", "/admin/leads", headers=ADMIN, params={"source": "instagram"}))
+        by_source = asyncio.run(_request("GET", "/admin/leads", params={"source": "instagram"}))
         assert [row["id"] for row in by_source.json()] == [unscored_id]
 
         handed = asyncio.run(
-            _request("GET", "/admin/leads", headers=ADMIN, params={"status": "Handed Over"})
+            _request("GET", "/admin/leads", params={"status": "Handed Over"})
         )
         assert [row["id"] for row in handed.json()] == [unscored_id]
 
-        confident = asyncio.run(_request("GET", "/admin/leads", headers=ADMIN, params={"confidence_min": 0.9}))
+        confident = asyncio.run(_request("GET", "/admin/leads", params={"confidence_min": 0.9}))
         assert [row["id"] for row in confident.json()] == [hot_id]
 
         windowed = asyncio.run(
             _request(
                 "GET",
                 "/admin/leads",
-                headers=ADMIN,
                 params={"from": (T0 - timedelta(hours=36)).isoformat(), "to": T0.isoformat(), "sort": "created_at"},
             )
         )
         assert {row["id"] for row in windowed.json()} == {warm_id, unscored_id}
 
         by_points = asyncio.run(
-            _request("GET", "/admin/leads", headers=ADMIN, params={"sort": "points", "order": "desc"})
+            _request("GET", "/admin/leads", params={"sort": "points", "order": "desc"})
         )
         assert [row["id"] for row in by_points.json()] == [hot_id, warm_id, unscored_id]
 
@@ -263,7 +260,7 @@ def test_query_leads_filters_paginates_and_sets_total_header(monkeypatch) -> Non
             {"limit": 0},
             {"offset": -1},
         ):
-            bad = asyncio.run(_request("GET", "/admin/leads", headers=ADMIN, params=bad_params))
+            bad = asyncio.run(_request("GET", "/admin/leads", params=bad_params))
             assert bad.status_code == 422, bad_params
     finally:
         app.dependency_overrides.clear()
@@ -366,10 +363,9 @@ def _review_scenario() -> ReviewScenario:
 def test_review_queue_categories_and_primary_ordering(monkeypatch) -> None:
     scenario = _review_scenario()
     service = ReviewService(repo=scenario.repo, clock=scenario.clock)
-    monkeypatch.setenv("ADMIN_TOKEN", "console-test")
     app.dependency_overrides[get_review_service] = lambda: service
     try:
-        response = asyncio.run(_request("GET", "/admin/review/queue", headers=ADMIN))
+        response = asyncio.run(_request("GET", "/admin/review/queue"))
     finally:
         app.dependency_overrides.clear()
     assert response.status_code == 200
@@ -408,14 +404,12 @@ def test_review_actions_assign_correct_requalify_and_outcome(monkeypatch) -> Non
     clock = scenario.clock
     hot_extractor = StaticExtractor(_hot_extraction())
     service = ReviewService(repo=repo, clock=clock, extractor=hot_extractor)
-    monkeypatch.setenv("ADMIN_TOKEN", "console-test")
     app.dependency_overrides[get_review_service] = lambda: service
     try:
         assigned = asyncio.run(
             _request(
                 "POST",
                 f"/admin/leads/{scenario.low_id}/assign",
-                headers=ADMIN,
                 json={"reviewer": "alice", "assignee": "bob"},
             )
         )
@@ -427,7 +421,6 @@ def test_review_actions_assign_correct_requalify_and_outcome(monkeypatch) -> Non
             _request(
                 "POST",
                 f"/admin/leads/{scenario.low_id}/correct",
-                headers=ADMIN,
                 json={"reviewer": "alice", "points": 10},
             )
         )
@@ -437,7 +430,6 @@ def test_review_actions_assign_correct_requalify_and_outcome(monkeypatch) -> Non
             _request(
                 "POST",
                 f"/admin/leads/{scenario.low_id}/correct",
-                headers=ADMIN,
                 json={"reviewer": "bob"},
             )
         )
@@ -447,7 +439,6 @@ def test_review_actions_assign_correct_requalify_and_outcome(monkeypatch) -> Non
             _request(
                 "POST",
                 f"/admin/leads/{scenario.low_id}/correct",
-                headers=ADMIN,
                 json={
                     "reviewer": "bob",
                     "score": "Warm",
@@ -471,7 +462,6 @@ def test_review_actions_assign_correct_requalify_and_outcome(monkeypatch) -> Non
             _request(
                 "POST",
                 f"/admin/leads/{scenario.low_id}/requalify",
-                headers=ADMIN,
                 json={"reviewer": "alice"},
             )
         )
@@ -481,7 +471,6 @@ def test_review_actions_assign_correct_requalify_and_outcome(monkeypatch) -> Non
             _request(
                 "POST",
                 f"/admin/leads/{scenario.low_id}/requalify",
-                headers=ADMIN,
                 json={"reviewer": "bob"},
             )
         )
@@ -503,7 +492,6 @@ def test_review_actions_assign_correct_requalify_and_outcome(monkeypatch) -> Non
             _request(
                 "POST",
                 f"/admin/leads/{scenario.ai_failure_id}/claim",
-                headers=ADMIN,
                 json={"reviewer": "bob"},
             )
         )
@@ -516,7 +504,6 @@ def test_review_actions_assign_correct_requalify_and_outcome(monkeypatch) -> Non
             _request(
                 "POST",
                 f"/admin/leads/{scenario.ai_failure_id}/requalify",
-                headers=ADMIN,
                 json={"reviewer": "bob"},
             )
         )
@@ -531,7 +518,6 @@ def test_review_actions_assign_correct_requalify_and_outcome(monkeypatch) -> Non
             _request(
                 "POST",
                 f"/admin/leads/{scenario.ai_failure_id}/outcome",
-                headers=ADMIN,
                 json={"reviewer": "bob", "outcome": "rejected"},
             )
         )
@@ -541,7 +527,6 @@ def test_review_actions_assign_correct_requalify_and_outcome(monkeypatch) -> Non
             _request(
                 "POST",
                 f"/admin/leads/{scenario.ai_failure_id}/outcome",
-                headers=ADMIN,
                 json={"reviewer": "bob", "outcome": "rejected", "reason": "Out of service area"},
             )
         )
@@ -555,7 +540,6 @@ def test_review_actions_assign_correct_requalify_and_outcome(monkeypatch) -> Non
             _request(
                 "POST",
                 "/admin/leads/missing/assign",
-                headers=ADMIN,
                 json={"reviewer": "alice", "assignee": "bob"},
             )
         )
@@ -564,7 +548,6 @@ def test_review_actions_assign_correct_requalify_and_outcome(monkeypatch) -> Non
             _request(
                 "POST",
                 f"/admin/leads/{scenario.hot_id}/assign",
-                headers=ADMIN,
                 json={"reviewer": "alice", "assignee": "bob"},
             )
         )
@@ -606,11 +589,10 @@ def test_metrics_endpoint_overview_analytics_and_validation(monkeypatch) -> None
     usage_pipeline = LeadPipeline(repo=repo, extractor=StaticExtractor(_hot_extraction()), booking_url=None, clock=clock)
     analytics_service = AnalyticsService(repo=repo, clock=clock)
     dashboard_service = DashboardService(repo=repo, pipeline=usage_pipeline)
-    monkeypatch.setenv("ADMIN_TOKEN", "console-test")
     app.dependency_overrides[get_analytics_service] = lambda: analytics_service
     app.dependency_overrides[get_dashboard_service] = lambda: dashboard_service
     try:
-        response = asyncio.run(_request("GET", "/admin/metrics", headers=ADMIN))
+        response = asyncio.run(_request("GET", "/admin/metrics"))
         assert response.status_code == 200
         body = response.json()
         assert body["range"]["granularity"] == "day"
@@ -710,7 +692,6 @@ def test_metrics_endpoint_overview_analytics_and_validation(monkeypatch) -> None
             _request(
                 "GET",
                 "/admin/metrics",
-                headers=ADMIN,
                 params={"from": "2026-12-10T10:00:00+00:00", "to": "2026-12-10T13:00:00+00:00"},
             )
         )
@@ -726,7 +707,7 @@ def test_metrics_endpoint_overview_analytics_and_validation(monkeypatch) -> None
             {"from": "2026-12-10T10:00:00+00:00", "to": "2026-12-10T10:00:00+00:00"},
             {"from": "2025-01-01T00:00:00+00:00", "to": "2026-12-10T10:00:00+00:00"},
         ):
-            bad = asyncio.run(_request("GET", "/admin/metrics", headers=ADMIN, params=bad_params))
+            bad = asyncio.run(_request("GET", "/admin/metrics", params=bad_params))
             assert bad.status_code == 422, bad_params
     finally:
         app.dependency_overrides.clear()
@@ -776,10 +757,9 @@ def test_audit_endpoint_filters_and_paginates(monkeypatch) -> None:
     repo, clock, ids = _metrics_scenario(monkeypatch)
     pipeline = LeadPipeline(repo=repo, extractor=StaticExtractor(_hot_extraction()), booking_url=None, clock=clock)
     service = DashboardService(repo=repo, pipeline=pipeline)
-    monkeypatch.setenv("ADMIN_TOKEN", "console-test")
     app.dependency_overrides[get_dashboard_service] = lambda: service
     try:
-        all_entries = asyncio.run(_request("GET", "/admin/audit", headers=ADMIN))
+        all_entries = asyncio.run(_request("GET", "/admin/audit"))
         assert all_entries.status_code == 200
         body = all_entries.json()
         assert body["total"] == 3
@@ -792,34 +772,33 @@ def test_audit_endpoint_filters_and_paginates(monkeypatch) -> None:
         assert body["items"][0]["input_tokens"] == 100
         assert body["items"][0]["output_tokens"] == 20
 
-        by_action = asyncio.run(_request("GET", "/admin/audit", headers=ADMIN, params={"action": "start_booking"}))
+        by_action = asyncio.run(_request("GET", "/admin/audit", params={"action": "start_booking"}))
         assert by_action.json()["total"] == 2
 
-        by_lead = asyncio.run(_request("GET", "/admin/audit", headers=ADMIN, params={"lead_id": ids["first"]}))
+        by_lead = asyncio.run(_request("GET", "/admin/audit", params={"lead_id": ids["first"]}))
         assert by_lead.json()["total"] == 1
         assert by_lead.json()["items"][0]["lead_id"] == ids["first"]
 
-        by_model = asyncio.run(_request("GET", "/admin/audit", headers=ADMIN, params={"model": "usage-model"}))
+        by_model = asyncio.run(_request("GET", "/admin/audit", params={"model": "usage-model"}))
         assert by_model.json()["total"] == 3
         assert by_model.json()["items"][0]["model"] == "usage-model"
-        no_model = asyncio.run(_request("GET", "/admin/audit", headers=ADMIN, params={"model": "other"}))
+        no_model = asyncio.run(_request("GET", "/admin/audit", params={"model": "other"}))
         assert no_model.json()["total"] == 0
 
-        by_prompt = asyncio.run(_request("GET", "/admin/audit", headers=ADMIN, params={"prompt_version": "v2"}))
+        by_prompt = asyncio.run(_request("GET", "/admin/audit", params={"prompt_version": "v2"}))
         assert by_prompt.json()["total"] == 3
 
         windowed = asyncio.run(
             _request(
                 "GET",
                 "/admin/audit",
-                headers=ADMIN,
                 params={"from": "2026-12-10T00:00:00+00:00", "to": "2026-12-10T23:59:59+00:00"},
             )
         )
         assert windowed.json()["total"] == 1
         assert windowed.json()["items"][0]["lead_id"] == ids["first"]
 
-        page = asyncio.run(_request("GET", "/admin/audit", headers=ADMIN, params={"limit": 1, "offset": 1}))
+        page = asyncio.run(_request("GET", "/admin/audit", params={"limit": 1, "offset": 1}))
         assert page.json()["total"] == 3
         assert page.json()["limit"] == 1 and page.json()["offset"] == 1
         assert len(page.json()["items"]) == 1
@@ -829,7 +808,7 @@ def test_audit_endpoint_filters_and_paginates(monkeypatch) -> None:
             {"offset": -1},
             {"from": "2026-12-12T00:00:00+00:00", "to": "2026-12-10T00:00:00+00:00"},
         ):
-            bad = asyncio.run(_request("GET", "/admin/audit", headers=ADMIN, params=bad_params))
+            bad = asyncio.run(_request("GET", "/admin/audit", params=bad_params))
             assert bad.status_code == 422, bad_params
     finally:
         app.dependency_overrides.clear()
@@ -838,10 +817,9 @@ def test_audit_endpoint_filters_and_paginates(monkeypatch) -> None:
 def test_automation_endpoint_stages_errors_and_capabilities(monkeypatch) -> None:
     repo, clock, _ids = _metrics_scenario(monkeypatch)
     analytics_service = AnalyticsService(repo=repo, clock=clock)
-    monkeypatch.setenv("ADMIN_TOKEN", "console-test")
     app.dependency_overrides[get_analytics_service] = lambda: analytics_service
     try:
-        response = asyncio.run(_request("GET", "/admin/automation", headers=ADMIN))
+        response = asyncio.run(_request("GET", "/admin/automation"))
         assert response.status_code == 200
         body = response.json()
         counts = body["counts"]
@@ -912,7 +890,7 @@ def test_automation_endpoint_stages_errors_and_capabilities(monkeypatch) -> None
         monkeypatch.setenv("EMAIL_ALLOWLIST", "lead@example.com")
         monkeypatch.setenv("CALCOM_EVENT_URL", "https://cal.com/demo/intro")
         monkeypatch.setenv("CALCOM_WEBHOOK_SECRET", "cal-secret")
-        configured = asyncio.run(_request("GET", "/admin/automation", headers=ADMIN))
+        configured = asyncio.run(_request("GET", "/admin/automation"))
         configured_body = configured.json()
         assert configured_body["capabilities"]["email_delivery_configured"] is True
         assert configured_body["capabilities"]["calcom_configured"] is True
@@ -923,7 +901,6 @@ def test_automation_endpoint_stages_errors_and_capabilities(monkeypatch) -> None
             _request(
                 "GET",
                 "/admin/automation",
-                headers=ADMIN,
                 params={"from": "2026-12-12T00:00:00+00:00", "to": "2026-12-10T00:00:00+00:00"},
             )
         )
@@ -1030,16 +1007,15 @@ def test_snapshot_paths_match_in_memory_metrics_and_automation(monkeypatch) -> N
 def test_admin_get_responses_set_private_cache_and_support_etag_304(monkeypatch) -> None:
     repo, clock, _ = _metrics_scenario(monkeypatch)
     analytics_service = AnalyticsService(repo=repo, clock=clock)
-    monkeypatch.setenv("ADMIN_TOKEN", "console-test")
     app.dependency_overrides[get_analytics_service] = lambda: analytics_service
     try:
-        first = asyncio.run(_request("GET", "/admin/metrics", headers=ADMIN))
+        first = asyncio.run(_request("GET", "/admin/metrics"))
         assert first.status_code == 200
         assert first.headers["cache-control"] == "private, max-age=15, stale-while-revalidate=30"
         etag = first.headers["etag"]
         assert etag
 
-        second = asyncio.run(_request("GET", "/admin/metrics", headers={**ADMIN, "If-None-Match": etag}))
+        second = asyncio.run(_request("GET", "/admin/metrics", headers={"If-None-Match": etag}))
         assert second.status_code == 304
         assert second.content == b""
         assert second.headers["etag"] == etag

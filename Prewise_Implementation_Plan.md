@@ -88,7 +88,7 @@ flowchart TD
 - **No fabrication:** approved templates with one LLM-written acknowledgement line; reject that line if it contains prices, dates or promises.
 - **Injection:** message passed as delimited data; manipulation phrases logged as an audit flag only, never changing score, route or actions.
 - **Sensitive cases:** still extracted/scored, then forced to human immediately, skipping clarifying questions.
-- **Privacy:** mask email and phone in logs; admin token on the dashboard, entered at runtime and never embedded in static files; protect `/tasks/tick` with a cron secret.
+- **Privacy:** mask email and phone in logs; keep the dashboard open for reviewers on synthetic data only; protect `/tasks/tick` with a cron secret.
 - **Public-demo safety:** `EMAIL_ALLOWLIST`. Real email goes only to your test addresses; everything else is logged as simulated. Use plus aliases of your personal Gmail as test leads, and do not strip `+tags` when de-duplicating.
 - **Instagram leads without email:** the conversation continues in the simulator chat and asks for an email.
 - **Time:** all waits and ticks use an injectable clock; a fast-forward endpoint lets the demo and eval trigger 24h timeouts and 5-min ticks immediately.

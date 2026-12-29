@@ -5,10 +5,10 @@ Things only you can do (accounts, secrets, approvals). Never paste secrets into 
 ## Done
 
 - [x] **Gemini API key:** live calls verified with `gemini-3.5-flash-lite` (fallback `gemini-3.5-flash`).
-- [x] **Supabase project:** project created; migrations `0001_init.sql` + `0002_workflow_fields.sql` applied; RLS verified; `SupabaseRepository` live-verified; scheduler `prewise-tick` active and tested; smoke rows truncated for a clean demo database.
+- [x] **Supabase project:** project created; migrations `0001_init.sql` + `0002_workflow_fields.sql` + `0003_dashboard_aggregates.sql` applied; RLS verified; `SupabaseRepository` live-verified; scheduler `prewise-tick` active and tested; smoke rows truncated for a clean demo database.
 - [x] **Vercel deploy:** unified web console + API live at https://prewise-api.vercel.app (same-origin, auto-deployed from `main`); env vars, live health/ingest/tick, duplicate idempotency, and browser dashboard QA passed.
 - [x] **GitHub:** PUBLIC repo https://github.com/Leela-Sai-Vardhan/prewise ; `main` auto-deploys to Vercel; secret scan clean (working tree + full git history).
-- [x] **Prompt evaluation:** v1 vs v2 complete (`docs/evaluation.md`), plus `eval/blind.jsonl` (`--blind`); v2 is production default; **133 tests** pass.
+- [x] **Prompt evaluation:** v1 vs v2 complete (`docs/evaluation.md`), plus `eval/blind.jsonl` (`--blind`); v2 is production default; **110 tests** pass.
 - [x] **Assumptions/disclosure draft:** scoring, confidence, guards, routing, limits, static console rationale, and AI-assistant disclosure are documented in `README.md` and `docs/`.
 - [x] **Bot Gmail & allowlist:** `GMAIL_ADDRESS`, `GMAIL_APP_PASSWORD`, and `EMAIL_ALLOWLIST` configured (wildcard `*` supported for tester verification); live outbound email + IMAP reply verified.
 - [x] **Cal.com & webhook:** free 30-minute event type (`CALCOM_EVENT_URL`) and webhook (`CALCOM_WEBHOOK_SECRET` pointing to `https://prewise-api.vercel.app/webhooks/calcom`) configured.
@@ -28,6 +28,6 @@ Things only you can do (accounts, secrets, approvals). Never paste secrets into 
 
 ## Local `.env` names (from `.env.example`)
 
-Runtime: `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL`, `PROMPT_VERSION`, `OPENROUTER_API_KEY`, `OPENROUTER_MODEL`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `ADMIN_TOKEN`, `CRON_SECRET`, `API_BASE_URL`, `APP_ENV`, `CORS_ORIGINS`, `GMAIL_ADDRESS`, `GMAIL_APP_PASSWORD`, `SMTP_HOST`, `SMTP_PORT`, `IMAP_HOST`, `IMAP_PORT`, `EMAIL_ALLOWLIST`, `CALCOM_EVENT_URL`, `CALCOM_WEBHOOK_SECRET`.
+Runtime: `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL`, `PROMPT_VERSION`, `OPENROUTER_API_KEY`, `OPENROUTER_MODEL`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET`, `API_BASE_URL`, `APP_ENV`, `CORS_ORIGINS`, `GMAIL_ADDRESS`, `GMAIL_APP_PASSWORD`, `SMTP_HOST`, `SMTP_PORT`, `IMAP_HOST`, `IMAP_PORT`, `EMAIL_ALLOWLIST`, `CALCOM_EVENT_URL`, `CALCOM_WEBHOOK_SECRET`.
 
 Local provisioning only (never needed at runtime): `SUPABASE_ACCESS_TOKEN`, `VERCEL_TOKEN`, `SUPABASE_TEST_SCHEMA`.

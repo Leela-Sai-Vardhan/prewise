@@ -59,7 +59,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=_cors_origins,
     allow_methods=["GET", "POST", "OPTIONS"],
-    allow_headers=["Content-Type", "X-Admin-Token", "X-Cron-Secret"],
+    allow_headers=["Content-Type", "X-Cron-Secret"],
     expose_headers=["X-Total-Count"],
     allow_credentials=False,
 )
@@ -128,9 +128,6 @@ def _require_secret(provided: str | None, env_name: str) -> None:
         raise HTTPException(status_code=401, detail="invalid token")
 
 
-def require_admin(x_admin_token: str | None = Header(default=None, alias="X-Admin-Token")) -> None:
-    _require_secret(x_admin_token, "ADMIN_TOKEN")
-
 
 def require_cron(x_cron_secret: str | None = Header(default=None, alias="X-Cron-Secret")) -> None:
     _require_secret(x_cron_secret, "CRON_SECRET")
@@ -191,7 +188,6 @@ def list_leads(
     order: str = Query(default="desc"),
     limit: int | None = Query(default=None, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
-    _: None = Depends(require_admin),
     service: DashboardService = Depends(get_dashboard_service),
 ) -> list[LeadRecord]:
     try:
@@ -225,7 +221,6 @@ def audit_log(
     date_to: datetime | None = Query(default=None, alias="to"),
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
-    _: None = Depends(require_admin),
     service: DashboardService = Depends(get_dashboard_service),
 ) -> AuditPage:
     try:
@@ -247,7 +242,6 @@ def audit_log(
 def metrics(
     date_from: datetime | None = Query(default=None, alias="from"),
     date_to: datetime | None = Query(default=None, alias="to"),
-    _: None = Depends(require_admin),
     service: AnalyticsService = Depends(get_analytics_service),
 ) -> MetricsResponse:
     try:
@@ -260,7 +254,6 @@ def metrics(
 def automation(
     date_from: datetime | None = Query(default=None, alias="from"),
     date_to: datetime | None = Query(default=None, alias="to"),
-    _: None = Depends(require_admin),
     service: AnalyticsService = Depends(get_analytics_service),
 ) -> AutomationResponse:
     try:
@@ -272,7 +265,6 @@ def automation(
 @app.get("/admin/leads/{lead_id}", response_model=LeadDetail)
 def lead_detail(
     lead_id: str,
-    _: None = Depends(require_admin),
     service: DashboardService = Depends(get_dashboard_service),
 ) -> LeadDetail:
     try:
@@ -285,7 +277,6 @@ def lead_detail(
 def reply_to_lead(
     lead_id: str,
     payload: ReplyRequest,
-    _: None = Depends(require_admin),
     service: DashboardService = Depends(get_dashboard_service),
 ) -> PipelineDecision:
     try:
@@ -296,7 +287,6 @@ def reply_to_lead(
 
 @app.get("/admin/review", response_model=list[LeadRecord])
 def list_review(
-    _: None = Depends(require_admin),
     service: ReviewService = Depends(get_review_service),
 ) -> list[LeadRecord]:
     return service.list_review()
@@ -304,7 +294,6 @@ def list_review(
 
 @app.get("/admin/review/queue", response_model=ReviewQueue)
 def review_queue(
-    _: None = Depends(require_admin),
     service: ReviewService = Depends(get_review_service),
 ) -> ReviewQueue:
     return service.queue()
@@ -314,7 +303,6 @@ def review_queue(
 def claim_lead(
     lead_id: str,
     payload: ClaimRequest,
-    _: None = Depends(require_admin),
     service: ReviewService = Depends(get_review_service),
 ) -> LeadRecord:
     try:
@@ -329,7 +317,6 @@ def claim_lead(
 def resolve_lead(
     lead_id: str,
     payload: OutcomeRequest,
-    _: None = Depends(require_admin),
     service: ReviewService = Depends(get_review_service),
 ) -> LeadRecord:
     try:
@@ -344,7 +331,6 @@ def resolve_lead(
 def assign_lead(
     lead_id: str,
     payload: AssignRequest,
-    _: None = Depends(require_admin),
     service: ReviewService = Depends(get_review_service),
 ) -> LeadRecord:
     try:
@@ -359,7 +345,6 @@ def assign_lead(
 def correct_lead(
     lead_id: str,
     payload: CorrectionRequest,
-    _: None = Depends(require_admin),
     service: ReviewService = Depends(get_review_service),
 ) -> LeadRecord:
     try:
@@ -374,7 +359,6 @@ def correct_lead(
 def requalify_lead(
     lead_id: str,
     payload: RequalifyRequest,
-    _: None = Depends(require_admin),
     service: ReviewService = Depends(get_review_service),
 ) -> LeadRecord:
     try:
@@ -389,7 +373,6 @@ def requalify_lead(
 
 @app.post("/admin/tick", response_model=TickResult)
 def admin_tick(
-    _: None = Depends(require_admin),
     runner: TaskRunner = Depends(get_task_runner),
 ) -> TickResult:
     return runner.tick()
@@ -398,7 +381,6 @@ def admin_tick(
 @app.post("/admin/clock/fast-forward", response_model=ClockResult)
 def fast_forward_clock(
     payload: FastForwardRequest,
-    _: None = Depends(require_admin),
     clock: DemoClock = Depends(get_clock),
 ) -> ClockResult:
     now = clock.advance(payload.hours)

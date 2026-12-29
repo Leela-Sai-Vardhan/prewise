@@ -1,5 +1,4 @@
 import {
-  api,
   apiBase,
   DEFAULT_API_BASE,
   saveApiBase,
@@ -7,10 +6,8 @@ import {
   session,
   h,
   card,
-  badge,
   toast,
   errText,
-  ApiError,
 } from "../core.js";
 
 async function render(root) {
@@ -22,16 +19,7 @@ async function render(root) {
     spellcheck: "false",
     autocomplete: "off",
   });
-  const tokenState = h("span", null);
-  const tokenInput = h("input", { type: "password", placeholder: "Paste X-Admin-Token", autocomplete: "off" });
-  const tokenFeedback = h("p", { class: "feedback", role: "status" });
   const reviewerInput = h("input", { type: "text", value: session.reviewer, maxlength: 100, autocomplete: "off" });
-
-  function drawTokenState() {
-    tokenState.textContent = "";
-    tokenState.append(session.adminToken ? badge("Token set (memory only)", "success") : badge("No token in memory", "neutral"));
-  }
-  drawTokenState();
 
   const apiForm = h("form", {
     class: "stack",
@@ -72,51 +60,6 @@ async function render(root) {
     }, "Test connection")),
   apiState);
 
-  const tokenForm = h("form", {
-    class: "stack",
-    onSubmit: async (event) => {
-      event.preventDefault();
-      const value = tokenInput.value.trim();
-      if (!value) {
-        tokenFeedback.textContent = "Paste an admin token first.";
-        tokenFeedback.className = "feedback error";
-        return;
-      }
-      tokenFeedback.textContent = "Verifying token…";
-      tokenFeedback.className = "feedback";
-      session.adminToken = value;
-      try {
-        await api("/admin/leads?limit=1");
-        tokenInput.value = "";
-        tokenFeedback.textContent = "Token verified and kept in memory for this tab only.";
-        tokenFeedback.className = "feedback success";
-        toast("Admin token set for this tab.", "success");
-      } catch (err) {
-        if (!(err instanceof ApiError && err.status === 0)) session.adminToken = "";
-        tokenFeedback.textContent = errText(err);
-        tokenFeedback.className = "feedback error";
-      }
-      drawTokenState();
-    },
-  },
-  h("label", { class: "field" }, h("span", null, "Admin token (X-Admin-Token)"), tokenInput,
-    h("span", { class: "hint" }, "Kept in a JavaScript variable only. Never written to localStorage or cookies. Cleared on reload.")),
-  h("div", { class: "form-actions" },
-    h("button", { class: "btn primary", type: "submit" }, "Verify & set token"),
-    h("button", {
-      class: "btn secondary",
-      type: "button",
-      onClick: () => {
-        session.adminToken = "";
-        tokenInput.value = "";
-        tokenFeedback.textContent = "Admin token cleared from memory.";
-        tokenFeedback.className = "feedback";
-        drawTokenState();
-        toast("Admin token cleared.", "info");
-      },
-    }, "Clear token")),
-  tokenFeedback);
-
   const reviewerForm = h("form", {
     class: "stack",
     onSubmit: (event) => {
@@ -142,7 +85,7 @@ async function render(root) {
     h("li", null, "Deterministic code owns scoring, routing, status transitions, sending, and message limits."),
     h("li", null, "Opt-out requests are suppressed before any outbound message; limits cap threads at 4 messages and 2 clarifying questions."),
     h("li", null, "Outbound email stays in dry-run unless delivery is explicitly configured and the recipient is allowlisted."),
-    h("li", null, "Admin tokens stay in memory only; audit log inputs are masked before storage."),
+    h("li", null, "This demo console is open for reviewers; audit log inputs are masked before storage."),
     h("li", null, "The console runs on synthetic demo data only — do not paste real customer PII.")));
 
   const resetCard = card({
@@ -157,12 +100,7 @@ async function render(root) {
       h("span", { class: "small-text muted" }, "Disabled: would require a destructive backend endpoint."))));
 
   root.append(h("div", { class: "stack" },
-    card({ title: "API connection", subtitle: "Where admin requests are sent." }, apiForm),
-    card({
-      title: "Admin session",
-      subtitle: "Needed for overview, leads, review, conversations, automation, analytics, audit, and demo controls.",
-      actions: tokenState,
-    }, tokenForm),
+    card({ title: "API connection", subtitle: "Where requests are sent." }, apiForm),
     card({ title: "Reviewer", subtitle: "Name recorded against human review actions." }, reviewerForm),
     h("div", { class: "split-even" }, safetyCard, resetCard)));
 }
@@ -170,7 +108,7 @@ async function render(root) {
 export default {
   id: "settings",
   title: "Settings",
-  subtitle: "API connection, admin session, reviewer identity, and safety posture.",
+  subtitle: "API connection, reviewer identity, and safety posture.",
   group: "Workspace",
   icon: "i-settings",
   render,

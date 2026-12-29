@@ -37,6 +37,14 @@ python eval/run.py --prompt v2 --results eval/v2-results.json --report eval/v2-r
 | Warm | 4 | 6 | 0 |
 | Cold | 0 | 0 | 6 |
 
+### v1 per-class precision and recall (development)
+
+| Class | Precision | Recall | Support | TP | FP | FN |
+|---|---:|---:|---:|---:|---:|---:|
+| Hot | 69.2% | 75.0% | 12 | 9 | 4 | 3 |
+| Warm | 75.0% | 60.0% | 10 | 6 | 2 | 4 |
+| Cold | 100.0% | 100.0% | 6 | 6 | 0 | 0 |
+
 v1 missed one development prediction entirely (`noisy-02`: extraction failed after retries and was handed to a human), and misclassified three Warm leads as Hot plus one ambiguous lead as Hot. One holdout case is unscored (excluded from score accuracy); holdout routing was 8/8.
 
 ## v2 development confusion matrix
@@ -47,12 +55,44 @@ v1 missed one development prediction entirely (`noisy-02`: extraction failed aft
 | Warm | 0 | 10 | 0 |
 | Cold | 0 | 0 | 6 |
 
+### v2 per-class precision and recall (development)
+
+| Class | Precision | Recall | Support | TP | FP | FN |
+|---|---:|---:|---:|---:|---:|---:|
+| Hot | 100.0% | 100.0% | 12 | 12 | 0 | 0 |
+| Warm | 100.0% | 100.0% | 10 | 10 | 0 | 0 |
+| Cold | 100.0% | 100.0% | 6 | 6 | 0 | 0 |
+
 v2 still has two development field misses that do not change score or routing:
 
 - `cold-01`: expected `budget=adequate`, predicted `inadequate` (correct Cold / park route).
 - `cold-02`: expected `decision_maker=yes`, predicted `unknown` (correct Cold / park route).
 
 One holdout sensitive-guard case is missed in both runs (identified from the aggregate metric only; no per-case holdout details were inspected).
+
+### Holdout aggregate metrics by class (v1 and v2)
+
+Both prompts produced the same scored holdout confusion matrix. One holdout case was unscored and excluded from score accuracy (for example, an opt-out or duplicate-handling path that intentionally produces no qualification score); per-case holdout details were not inspected.
+
+| Expected \ Predicted | Hot | Warm | Cold |
+|---|---:|---:|---:|
+| Hot | 4 | 0 | 0 |
+| Warm | 0 | 1 | 0 |
+| Cold | 0 | 0 | 2 |
+
+| Class | Precision | Recall | Support | TP | FP | FN |
+|---|---:|---:|---:|---:|---:|---:|
+| Hot | 100.0% | 100.0% | 4 | 4 | 0 | 0 |
+| Warm | 100.0% | 100.0% | 1 | 1 | 0 | 0 |
+| Cold | 100.0% | 100.0% | 2 | 2 | 0 | 0 |
+
+## How Hot-lead recall was protected
+
+- **Conservative extraction:** unknown or unsupported fields contribute zero points and reset to conservative defaults. `validate_extraction` requires every non-default signal to have a verbatim quote in the lead message, so the model cannot raise a score from an invented detail.
+- **Code-enforced Hot gate:** `docs/rubric.md` requires 70+ points **and** `service_fit=in_scope` for Hot; spam, student, and out-of-scope leads are disqualified to Cold regardless of points.
+- **Low-confidence safety net:** confidence penalties reduce uncertain leads below the `0.60` review threshold, and those leads go to the human review queue instead of automatically triggering a booking conversation.
+- **Prompt boundaries tuned only on development failures:** v2 adds explicit rules and few-shot examples for timeline windows, vague budget, non-decision-makers, and `service_fit=unclear`; it fixes v1's Warm-to-Hot false positives without touching holdout cases.
+- **Measured result:** Hot precision/recall improved from 69.2%/75.0% (v1 development) to 100%/100% (v2 development), with aggregate holdout recall at 100% (4/4 scored Hot cases). The holdout is small, so human review and monitoring remain required rather than relying on the point estimate.
 
 ## What changed in v2
 

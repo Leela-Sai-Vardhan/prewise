@@ -176,18 +176,12 @@ def test_calcom_webhook_verifies_signature_and_hands_over_lead(monkeypatch) -> N
         app.dependency_overrides.clear()
 
 
-def test_admin_review_routes_require_token_and_enforce_review_state(monkeypatch) -> None:
+def test_admin_review_routes_are_public_and_enforce_review_state() -> None:
     repo, _pipeline_obj, lead_id = _seed_pipeline(message="I want a refund. " + HOT_MESSAGE)
     service = ReviewService(repo=repo, clock=lambda: FIXED_NOW)
-    monkeypatch.setenv("ADMIN_TOKEN", "admin-test")
     app.dependency_overrides[get_review_service] = lambda: service
     try:
-        no_token = asyncio.run(_request("GET", "/admin/review"))
-        assert no_token.status_code == 401
-        wrong_token = asyncio.run(_request("GET", "/admin/review", headers={"X-Admin-Token": "wrong"}))
-        assert wrong_token.status_code == 401
-
-        listed = asyncio.run(_request("GET", "/admin/review", headers={"X-Admin-Token": "admin-test"}))
+        listed = asyncio.run(_request("GET", "/admin/review"))
         assert listed.status_code == 200
         assert [row["id"] for row in listed.json()] == [lead_id]
 
@@ -195,7 +189,6 @@ def test_admin_review_routes_require_token_and_enforce_review_state(monkeypatch)
             _request(
                 "POST",
                 f"/admin/leads/{lead_id}/claim",
-                headers={"X-Admin-Token": "admin-test"},
                 json={"reviewer": "alice"},
             )
         )
@@ -206,7 +199,6 @@ def test_admin_review_routes_require_token_and_enforce_review_state(monkeypatch)
             _request(
                 "POST",
                 f"/admin/leads/{lead_id}/claim",
-                headers={"X-Admin-Token": "admin-test"},
                 json={"reviewer": "bob"},
             )
         )
@@ -216,7 +208,6 @@ def test_admin_review_routes_require_token_and_enforce_review_state(monkeypatch)
             _request(
                 "POST",
                 "/admin/leads/missing/claim",
-                headers={"X-Admin-Token": "admin-test"},
                 json={"reviewer": "alice"},
             )
         )
@@ -226,7 +217,6 @@ def test_admin_review_routes_require_token_and_enforce_review_state(monkeypatch)
             _request(
                 "POST",
                 f"/admin/leads/{lead_id}/outcome",
-                headers={"X-Admin-Token": "admin-test"},
                 json={"reviewer": "alice", "outcome": "accepted"},
             )
         )
@@ -237,16 +227,10 @@ def test_admin_review_routes_require_token_and_enforce_review_state(monkeypatch)
             _request(
                 "POST",
                 f"/admin/leads/{lead_id}/outcome",
-                headers={"X-Admin-Token": "admin-test"},
                 json={"reviewer": "alice", "outcome": "rejected"},
             )
         )
         assert after_close.status_code == 409
 
-        monkeypatch.delenv("ADMIN_TOKEN", raising=False)
-        unconfigured = asyncio.run(
-            _request("GET", "/admin/review", headers={"X-Admin-Token": "admin-test"})
-        )
-        assert unconfigured.status_code == 503
     finally:
         app.dependency_overrides.clear()

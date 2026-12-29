@@ -2,8 +2,6 @@ import {
   api,
   h,
   card,
-  session,
-  authGate,
   clear,
   loadingBox,
   errorState,
@@ -69,14 +67,6 @@ function activityList(items) {
 }
 
 async function render(root) {
-  if (!session.adminToken) {
-    cachedOverviewData = null;
-    root.append(authGate({
-      description: "Overview metrics are admin-only. Enter the token to load live pipeline health.",
-      onSaved: () => { clear(root); render(root); },
-    }));
-    return;
-  }
   const page = h("div", { class: "stack" });
   root.append(page);
 

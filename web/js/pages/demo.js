@@ -2,7 +2,6 @@ import {
   api,
   h,
   card,
-  session,
   clear,
   fill,
   fmtDateTime,
@@ -212,19 +211,10 @@ async function render(root) {
   const tickFeedback = h("p", { class: "feedback", role: "status" });
   const tickResult = h("div");
 
-  function requireToken(feedback) {
-    if (session.adminToken) return true;
-    feedback.textContent = "Admin token required. Add it under Settings, then retry here.";
-    feedback.className = "feedback error";
-    toast("Admin token required for demo controls.", "error");
-    return false;
-  }
-
   const clockForm = h("form", {
     class: "row",
     onSubmit: async (event) => {
       event.preventDefault();
-      if (!requireToken(clockFeedback)) return;
       const hours = Number(clockHours.value);
       if (!Number.isFinite(hours) || hours <= 0 || hours > 168) {
         clockFeedback.textContent = "Hours must be greater than 0 and at most 168.";
@@ -251,7 +241,6 @@ async function render(root) {
     class: "btn primary",
     type: "button",
     onClick: async () => {
-      if (!requireToken(tickFeedback)) return;
       tickButton.disabled = true;
       tickFeedback.textContent = "Running task tick…";
       tickFeedback.className = "feedback";
@@ -280,7 +269,7 @@ async function render(root) {
 
   const controlsCard = card({
     title: "Demo controls",
-    subtitle: "Admin-only helpers for moving the simulated clock and processing scheduled work.",
+    subtitle: "Helpers for moving the simulated clock and processing scheduled work.",
   },
   h("div", { class: "stack" },
     h("div", { class: "stack-sm" },
@@ -297,7 +286,7 @@ async function render(root) {
 
   const websiteCard = card({
     title: "Website lead form",
-    subtitle: "Simulates a website enquiry. Posts to POST /webhooks/leads without an admin token.",
+    subtitle: "Simulates a website enquiry. Posts to POST /webhooks/leads.",
   }, siteForm, siteResult);
 
   const instagramCard = card({

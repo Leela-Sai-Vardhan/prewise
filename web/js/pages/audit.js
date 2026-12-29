@@ -3,8 +3,6 @@ import {
   queryString,
   h,
   card,
-  session,
-  authGate,
   clear,
   fill,
   skeletonRows,
@@ -31,13 +29,6 @@ function isoFromLocal(value) {
 }
 
 async function render(root) {
-  if (!session.adminToken) {
-    root.append(authGate({
-      description: "The audit log contains masked AI inputs and decisions and is admin-only.",
-      onSaved: () => { clear(root); render(root); },
-    }));
-    return;
-  }
   const state = { lead_id: "", action: "", model: "", prompt_version: "", from: "", to: "", offset: 0, limit: 50 };
   const tableHost = h("div", null, skeletonRows(6, "Loading audit log"));
   const pageInfo = h("span", { class: "page-info" });

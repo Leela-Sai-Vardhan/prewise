@@ -2,7 +2,6 @@ export const API_STORAGE_KEY = "prewise_api_base";
 export const DEFAULT_API_BASE = "";
 
 export const session = {
-  adminToken: "",
   reviewer: "demo-reviewer",
 };
 
@@ -54,7 +53,6 @@ function setConnection(state, text) {
 const responseCache = new Map();
 const inFlight = new Map();
 let cacheGeneration = 0;
-let lastAdminToken = "";
 
 export function clearCache() {
   responseCache.clear();
@@ -62,22 +60,9 @@ export function clearCache() {
   cacheGeneration += 1;
 }
 
-function syncAuthScope() {
-  if (session.adminToken !== lastAdminToken) {
-    lastAdminToken = session.adminToken;
-    clearCache();
-  }
-}
-
 async function performRequest(path, { method = "GET", body, admin = true, timeoutMs } = {}) {
   const headers = { Accept: "application/json" };
   if (body !== undefined) headers["Content-Type"] = "application/json";
-  if (admin) {
-    if (!session.adminToken) {
-      throw new ApiError("Admin token is not set. Open Settings to add it.", 401);
-    }
-    headers["X-Admin-Token"] = session.adminToken;
-  }
   const effectiveTimeout = timeoutMs ?? (/\/(webhooks\/leads|requalify|tick)$/.test(path) ? 50000 : 25000);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), effectiveTimeout);
@@ -113,8 +98,7 @@ async function performRequest(path, { method = "GET", body, admin = true, timeou
     if (data && typeof data === "object" && data.detail !== undefined) {
       message = typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail);
     }
-    if (res.status === 401) message = "Admin token rejected. Check the token in Settings.";
-    if (admin) setConnection(res.status === 401 ? "warn" : "err", res.status === 401 ? "Auth required" : "API error");
+    if (admin) setConnection("err", "API error");
     throw new ApiError(message, res.status);
   }
   if (admin) setConnection("ok", "Connected");
@@ -125,7 +109,6 @@ async function performRequest(path, { method = "GET", body, admin = true, timeou
 
 async function request(path, options = {}) {
   const { method = "GET", admin = true, cache = true, ttlMs } = options;
-  syncAuthScope();
   const cacheable = String(method).toUpperCase() === "GET" && cache !== false;
   if (!cacheable) {
     const result = await performRequest(path, options);
@@ -164,7 +147,7 @@ export async function apiWithTotal(path, options = {}) {
 export async function checkHealth() {
   try {
     await api("/health", { admin: false, cache: false });
-    if (!session.adminToken) setConnection("ok", "API online");
+    setConnection("ok", "API online");
     return true;
   } catch {
     setConnection("err", "API offline");
@@ -197,11 +180,17 @@ function appendChild(parent, child) {
   parent.appendChild(document.createTextNode(String(child)));
 }
 
+const SVG_NS = "http://www.w3.org/2000/svg";
+const SVG_TAGS = new Set(["svg", "use", "path", "circle", "rect", "g", "line", "text", "polyline", "polygon"]);
+
 export function h(tag, props, ...children) {
-  const el = document.createElement(tag);
+  const el = SVG_TAGS.has(tag) ? document.createElementNS(SVG_NS, tag) : document.createElement(tag);
   for (const [key, value] of Object.entries(props || {})) {
     if (value === null || value === undefined || value === false) continue;
-    if (key === "class") el.className = value;
+    if (key === "class") {
+      if (el.namespaceURI === SVG_NS) el.setAttribute("class", value);
+      else el.className = value;
+    }
     else if (key === "dataset") Object.assign(el.dataset, value);
     else if (key === "style") Object.assign(el.style, value);
     else if (key.startsWith("on") && typeof value === "function") el.addEventListener(key.slice(2).toLowerCase(), value);
@@ -241,7 +230,6 @@ export function loadingBox(text = "Loading…") {
 }
 
 export function peekCache(path, { admin = true } = {}) {
-  syncAuthScope();
   const hit = responseCache.get(`${admin ? "a" : "p"}:${path}`);
   return hit && hit.expires > Date.now() ? hit.data : undefined;
 }
@@ -267,70 +255,11 @@ export function pageSkeleton(label = "Loading") {
 }
 
 export function errorState(err, onRetry) {
-  const isAuth = err && err.status === 401;
   return h("section", { class: "card" },
     h("div", { class: "state-box" },
       h("strong", null, "Could not load this view"),
       h("p", null, errText(err)),
-      isAuth ? h("p", null, "Add or re-enter the admin token under Settings, then retry.") : null,
       onRetry ? h("button", { class: "btn secondary small", type: "button", onClick: onRetry }, "Retry") : null));
-}
-
-export function authGate({ title = "Admin session required", description = "Enter the admin token to load this view.", onSaved } = {}) {
-  const input = h("input", {
-    type: "password",
-    name: "admin-token",
-    autocomplete: "off",
-    placeholder: "X-Admin-Token",
-    required: true,
-  });
-  const feedback = h("p", { class: "feedback", role: "status" });
-  const form = h("form", {
-    class: "stack",
-    onSubmit: async (event) => {
-      event.preventDefault();
-      const value = input.value.trim();
-      if (!value) {
-        feedback.textContent = "Enter the admin token.";
-        feedback.className = "feedback error";
-        return;
-      }
-      session.adminToken = value;
-      feedback.textContent = "Checking token against the API…";
-      feedback.className = "feedback";
-      try {
-        await api("/admin/leads?limit=1");
-        feedback.textContent = "";
-        setConnection("ok", "Connected");
-        toast("Admin token accepted (kept in memory only).", "success");
-        if (onSaved) onSaved();
-      } catch (err) {
-        if (err instanceof ApiError && err.status === 0) {
-          feedback.textContent = err.message;
-          feedback.className = "feedback error";
-          return;
-        }
-        session.adminToken = "";
-        feedback.textContent = errText(err);
-        feedback.className = "feedback error";
-      }
-    },
-  });
-  form.append(
-    h("label", { class: "field" }, h("span", null, "Admin token (X-Admin-Token)"), input),
-    h("div", { class: "form-actions" },
-      h("button", { class: "btn primary", type: "submit" }, "Unlock view"),
-      h("a", { class: "btn ghost", href: "#/settings" }, "Connection settings")),
-    feedback,
-    h("ul", { class: "gate-steps" },
-      h("li", null, "The token is held in memory for this tab only and is cleared on reload."),
-      h("li", null, `Requests go to ${apiBase()}. Change this under Settings if needed.`),
-      h("li", null, "Read-only demo data is synthetic; no real customer records.")));
-  return h("div", { class: "gate" },
-    h("section", { class: "card gate-card" },
-      h("div", { class: "card-head" },
-        h("div", null, h("h2", { class: "card-title" }, title), h("p", { class: "card-sub" }, description))),
-      h("div", { class: "card-body" }, form)));
 }
 
 /* ---------- Formatting ---------- */

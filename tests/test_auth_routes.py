@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -9,8 +10,7 @@ from fastapi.routing import APIRoute
 
 from api.index import app
 
-PROTECTED_CASES: list[tuple[str, str, dict[str, Any] | None]] = [
-    ("POST", "/tasks/tick", None),
+ADMIN_CASES: list[tuple[str, str, dict[str, Any] | None]] = [
     ("GET", "/admin/leads", None),
     ("GET", "/admin/audit", None),
     ("GET", "/admin/metrics", None),
@@ -28,6 +28,10 @@ PROTECTED_CASES: list[tuple[str, str, dict[str, Any] | None]] = [
     ("POST", "/admin/clock/fast-forward", {"hours": 24}),
 ]
 
+CRON_CASES: list[tuple[str, str, dict[str, Any] | None]] = [
+    ("POST", "/tasks/tick", None),
+]
+
 
 async def _call(method: str, path: str, headers: dict[str, str] | None = None, json_body: dict[str, Any] | None = None) -> httpx.Response:
     transport = httpx.ASGITransport(app=app)
@@ -43,27 +47,28 @@ def test_every_admin_and_task_route_is_covered() -> None:
         for method in (route.methods or set())
         if method in {"GET", "POST", "PUT", "PATCH", "DELETE"}
     }
-    tested = {(method, path) for method, path, _ in PROTECTED_CASES}
+    tested = {(method, path) for method, path, _ in ADMIN_CASES + CRON_CASES}
     assert discovered == tested
 
 
-@pytest.mark.parametrize("method,path,body", PROTECTED_CASES)
-def test_protected_routes_reject_missing_and_invalid_auth(monkeypatch, method: str, path: str, body: dict[str, Any] | None) -> None:
-    monkeypatch.setenv("ADMIN_TOKEN", "secret-admin")
-    monkeypatch.setenv("CRON_SECRET", "secret-cron")
+def test_admin_routes_have_no_token_dependency() -> None:
+    source = (Path(__file__).resolve().parent.parent / "api" / "index.py").read_text(encoding="utf-8")
+    assert "require_admin" not in source
+    assert "ADMIN_TOKEN" not in source
+    assert "X-Admin-Token" not in source
 
+
+@pytest.mark.parametrize("method,path,body", CRON_CASES)
+def test_cron_tick_rejects_missing_and_invalid_auth(monkeypatch, method: str, path: str, body: dict[str, Any] | None) -> None:
+    monkeypatch.setenv("CRON_SECRET", "secret-cron")
     missing = asyncio.run(_call(method, path, json_body=body))
     assert missing.status_code == 401
-
-    wrong_header = "X-Cron-Secret" if path.startswith("/tasks") else "X-Admin-Token"
-    invalid = asyncio.run(_call(method, path, headers={wrong_header: "wrong"}, json_body=body))
+    invalid = asyncio.run(_call(method, path, headers={"X-Cron-Secret": "wrong"}, json_body=body))
     assert invalid.status_code == 401
 
 
-@pytest.mark.parametrize("method,path,body", PROTECTED_CASES)
-def test_protected_routes_fail_closed_503_when_secret_unconfigured(monkeypatch, method: str, path: str, body: dict[str, Any] | None) -> None:
-    monkeypatch.delenv("ADMIN_TOKEN", raising=False)
+@pytest.mark.parametrize("method,path,body", CRON_CASES)
+def test_cron_tick_fails_closed_503_when_secret_unconfigured(monkeypatch, method: str, path: str, body: dict[str, Any] | None) -> None:
     monkeypatch.delenv("CRON_SECRET", raising=False)
-
-    res = asyncio.run(_call(method, path, headers={"X-Admin-Token": "any", "X-Cron-Secret": "any"}, json_body=body))
+    res = asyncio.run(_call(method, path, headers={"X-Cron-Secret": "any"}, json_body=body))
     assert res.status_code == 503

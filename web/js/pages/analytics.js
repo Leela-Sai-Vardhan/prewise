@@ -2,8 +2,6 @@ import {
   api,
   h,
   card,
-  session,
-  authGate,
   clear,
   pageSkeleton,
   errorState,
@@ -42,13 +40,6 @@ function kv(rows) {
 }
 
 async function render(root) {
-  if (!session.adminToken) {
-    root.append(authGate({
-      description: "Analytics are computed server-side from synthetic workflow data and require admin access.",
-      onSaved: () => { clear(root); render(root); },
-    }));
-    return;
-  }
   const page = h("div", { class: "stack" }, pageSkeleton("Loading analytics"));
   clear(root);
   root.append(page);

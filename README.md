@@ -6,7 +6,7 @@ Agentic lead workflow for the Prewise AI Engineer (AI Workflows) take-home: capt
 
 - **Web console & API (same-origin):** https://prewise-api.vercel.app
   - Health: `GET https://prewise-api.vercel.app/health`
-- Open https://prewise-api.vercel.app/ directly (no `?api=` needed; `?api=` and **Settings** override are still supported for local/separate APIs). Enter `ADMIN_TOKEN` under **Settings** (or the inline auth gate) to load Overview, Leads, Review, Conversations, Automation, Analytics, Audit Log, and Demo controls. The admin token is kept in memory only and is never written to browser storage.
+- Open https://prewise-api.vercel.app/ directly (no `?api=` needed; `?api=` and **Settings** override are still supported for local/separate APIs). The Operations Console is open for reviewers with no login gate, so Overview, Leads, Review, Conversations, Automation, Analytics, Audit Log, and Demo controls load directly. It runs on synthetic demo data only.
 
 ## Project documents
 
@@ -34,7 +34,7 @@ Agentic lead workflow for the Prewise AI Engineer (AI Workflows) take-home: capt
 Flutter was considered initially and dropped in favor of plain static HTML/CSS/JS (`web/`) for three practical reasons:
 1. **48-hour delivery speed & zero build pipeline:** No SDK toolchain, bundler, or compilation step; changes deploy directly as static files.
 2. **Same-origin serving from FastAPI:** FastAPI mounts `web/` at `/`, so the UI and API share `https://prewise-api.vercel.app/` with no CORS setup or separate frontend hosting required.
-3. **Inspectable, XSS-safe DOM rendering:** Vanilla JS DOM helpers (`h()`, `textContent`) keep untrusted lead text escaped without framework overhead, and the admin token stays strictly in memory.
+3. **Inspectable, XSS-safe DOM rendering:** Vanilla JS DOM helpers (`h()`, `textContent`) keep untrusted lead text escaped without framework overhead, and no credentials are embedded in frontend files.
 - **LLM:** Gemini 3.5 Flash-Lite primary (`gemini-3.5-flash-lite`), Flash fallback (`gemini-3.5-flash`), OpenRouter fallback (`openrouter/free`) when `OPENROUTER_API_KEY` is configured
 - **Email:** bot Gmail via SMTP (send) and IMAP (read replies), allowlist-protected
 - **Booking:** Cal.com event type with Google Meet + webhook
@@ -49,10 +49,10 @@ Implemented, tested, and deployed:
 - Supabase PostgREST repository (`api/supabase_repository.py`), selected automatically when `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` are present; in-memory repository is the local/test fallback.
 - Migrations `0001_init.sql` + `0002_workflow_fields.sql` applied to the Supabase project; RLS enabled with no public policies (unauthenticated REST access returns 401). `0003_dashboard_aggregates.sql` (dashboard aggregate RPC + indexes) is applied and verified on the Prewise project.
 - Email allowlisted SMTP send (multipart plain-text + HTML with route-specific subjects and booking CTA; supports `EMAIL_ALLOWLIST=*`), IMAP reply polling, clarification-timeout tick, Cal.com webhook, human review queue (claim + assign + correct + requalify + outcome), dashboard lead list/detail/chat reply, fast-forward/tick demo controls.
-- 10-view Operations Console in `web/` served same-origin from FastAPI (`/`), with a flat enterprise theme, collapsible icon sidebar, lazy-loaded page modules, Overview shimmer skeleton + stale-while-revalidate cache, scrollable review alerts, XSS-safe DOM rendering, responsive layout, and in-memory admin token handling.
+- 10-view Operations Console in `web/` served same-origin from FastAPI (`/`), with a flat enterprise theme, collapsible icon sidebar, lazy-loaded page modules, Overview shimmer skeleton + stale-while-revalidate cache, scrollable review alerts, XSS-safe DOM rendering, responsive layout, and open reviewer access (no login gate).
 - Supabase scheduler job `prewise-tick` active (`*/5 * * * *`); test `net.http_post` to `/tasks/tick` returned HTTP 200.
 - Evaluation: prompt v1 vs v2 on the frozen 36-case dataset; **v2 scored 35/35 (100%), routing 36/36 (100%), field accuracy 98.6%** (`docs/evaluation.md`), plus uncontaminated `eval/blind.jsonl` (`--blind` aggregate-only mode).
-- Tests: `python -m pytest -q` passes **137 tests** (including auth checks across all 16 protected `/admin/*` and `/tasks/tick` routes). JS syntax is checked with `node --check`.
+- Tests: `python -m pytest -q` passes **110 tests** (including `/tasks/tick` cron-secret checks and Cal.com webhook signature checks). JS syntax is checked with `node --check`.
 
 ## Evaluation
 
@@ -97,7 +97,7 @@ Web UI local serving (no build step):
 python -m http.server 5500 --directory web
 ```
 
-Open `http://localhost:5500/?api=http://localhost:8000` and enter `ADMIN_TOKEN`. Static UI local origin `http://localhost:5500` is in the default `CORS_ORIGINS`; the deployed API also allows the deployed web origin.
+Open `http://localhost:5500/?api=http://localhost:8000`. Static UI local origin `http://localhost:5500` is in the default `CORS_ORIGINS`; the deployed API also allows the deployed web origin.
 
 Tests:
 
@@ -119,8 +119,8 @@ Scheduler: `supabase/scheduler.sql.example` is a template only. The live job was
 
 ## Deployment
 
-- **API:** `vercel deploy --prod` from this repository root (project `prewise-api`); `vercel.json` routes requests to `api/index.py` and sets `maxDuration: 60`. Required Vercel env vars: `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL`, `PROMPT_VERSION`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `ADMIN_TOKEN`, `CRON_SECRET`, `CORS_ORIGINS`, `APP_ENV`; optional: Gmail/Cal.com/email allowlist vars.
-- **Web:** `vercel deploy --prod` from `web/` (project `prewise-web`), deployed at https://prewise-web-delta.vercel.app. `CORS_ORIGINS` on the API includes that origin plus localhost.
+- **API:** `vercel deploy --prod` from this repository root (project `prewise-api`); `vercel.json` routes requests to `api/index.py` and sets `maxDuration: 60`. Required Vercel env vars: `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL`, `PROMPT_VERSION`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET`, `CORS_ORIGINS`, `APP_ENV`; optional: Gmail/Cal.com/email allowlist vars.
+- **Web:** served same-origin by FastAPI from `web/` at https://prewise-api.vercel.app; no separate frontend build or deployment is required. Legacy `prewise-web-delta.vercel.app` is not the primary console. `CORS_ORIGINS` is only needed for separate static hosting (for example local `python -m http.server --directory web`).
 - `.vercelignore` excludes `.env*`, caches, logs, and local evaluation artefacts from uploads. `.env` and `.vercel/` are gitignored.
 - Never commit `.env`, real credentials, or the scheduler SQL with real secrets. Rotate any token that was ever exposed in command output.
 
@@ -132,11 +132,11 @@ Scheduler: `supabase/scheduler.sql.example` is a template only. The live job was
 | POST | `/webhooks/leads` | none (synthetic demo; guards/limits apply) | ingest lead, run qualification workflow |
 | POST | `/tasks/tick` | `X-Cron-Secret` | process due replies/timeouts/handovers |
 | POST | `/webhooks/calcom` | `x-cal-signature-256` HMAC | booking webhook |
-| GET | `/admin/leads`, `/admin/leads/{id}` | `X-Admin-Token` | dashboard list/detail |
-| POST | `/admin/leads/{id}/reply` | `X-Admin-Token` | process a chat reply |
-| GET | `/admin/review` | `X-Admin-Token` | human review queue |
-| POST | `/admin/leads/{id}/claim`, `/outcome` | `X-Admin-Token` | claim and resolve a review |
-| POST | `/admin/tick`, `/admin/clock/fast-forward` | `X-Admin-Token` | demo tick and simulated clock |
+| GET | `/admin/leads`, `/admin/leads/{id}` | none (public demo) | dashboard list/detail |
+| POST | `/admin/leads/{id}/reply` | none (public demo) | process a chat reply |
+| GET | `/admin/review` | none (public demo) | human review queue |
+| POST | `/admin/leads/{id}/claim`, `/outcome` | none (public demo) | claim and resolve a review |
+| POST | `/admin/tick`, `/admin/clock/fast-forward` | none (public demo) | demo tick and simulated clock |
 
 ## Workflow assumptions
 
@@ -179,7 +179,7 @@ Static UI: `web/index.html`, `web/styles.css`, `web/app.js` (DOM/text constructi
 
 ## Known limitations and next steps
 
-- Gmail SMTP/IMAP and Cal.com credentials are configured; live SMTP/IMAP delivery from Vercel and Cal.com `BOOKING_CREATED` webhook delivery remain to be verified end-to-end (see `User_Action.md`).
+- Gmail SMTP/IMAP live send and reply are verified; Cal.com creds and webhook are configured, but `BOOKING_CREATED` end-to-end delivery remains to be verified (see `User_Action.md`).
 - `DemoClock` is per-process; on serverless, fast-forward/tick may hit a different warm instance. Use local mode for the deterministic timeout demo, or add persisted clock state for a fully durable demo.
 - The evaluation is a single run on a small synthetic dataset tuned on development cases; holdout is only 8 cases (`7/8` sensitive-flag accuracy in v2), and 6 development cases overlap with `v2` few-shot examples. Use `python eval/run.py --blind --prompt v2` for an uncontaminated blind check (`eval/blind.jsonl`).
 - Supabase `list_leads` assumes up to the default PostgREST row cap (1000); add range pagination if lead volume grows.

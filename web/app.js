@@ -10,7 +10,7 @@ const PAGES = [
   { id: "analytics", title: "Analytics", subtitle: "Lead volume, conversion funnel, and score trends over time.", group: "Monitor", icon: "i-analytics", load: () => import("./js/pages/analytics.js") },
   { id: "evaluation", title: "Evaluation", subtitle: "Frozen 36-case benchmark comparing prompt v1 and v2.", group: "Workspace", icon: "i-evaluation", load: () => import("./js/pages/evaluation.js") },
   { id: "audit", title: "Audit Log", subtitle: "Masked LLM inputs, outputs, latency, tokens, and decisions.", group: "Operations", icon: "i-audit", load: () => import("./js/pages/audit.js") },
-  { id: "settings", title: "Settings", subtitle: "API connection, admin session, reviewer identity, and safety posture.", group: "Workspace", icon: "i-settings", load: () => import("./js/pages/settings.js") },
+  { id: "settings", title: "Settings", subtitle: "API connection, reviewer identity, and safety posture.", group: "Workspace", icon: "i-settings", load: () => import("./js/pages/settings.js") },
   { id: "demo", title: "Demo & Capture", subtitle: "Simulate website and Instagram leads, and advance the demo clock.", group: "Capture", icon: "i-demo", load: () => import("./js/pages/demo.js") },
 ];
 const GROUP_ORDER = ["Monitor", "Operations", "Workspace", "Capture"];

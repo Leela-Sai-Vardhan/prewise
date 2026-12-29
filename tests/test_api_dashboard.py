@@ -81,23 +81,18 @@ def _seed() -> tuple[InMemoryRepository, LeadPipeline, str]:
     return repo, pipeline, decision.lead_id
 
 
-def test_admin_lead_detail_and_reply_endpoints(monkeypatch) -> None:
+def test_admin_lead_detail_and_reply_endpoints() -> None:
     repo, pipeline, lead_id = _seed()
     service = DashboardService(repo=repo, pipeline=pipeline)
-    monkeypatch.setenv("ADMIN_TOKEN", "admin-dash")
     app.dependency_overrides[get_dashboard_service] = lambda: service
     try:
-        unauthorized = asyncio.run(_request("GET", "/admin/leads"))
-        assert unauthorized.status_code == 401
-
-        headers = {"X-Admin-Token": "admin-dash"}
-        listed = asyncio.run(_request("GET", "/admin/leads", headers=headers))
+        listed = asyncio.run(_request("GET", "/admin/leads"))
         assert listed.status_code == 200
         rows = listed.json()
         assert [row["id"] for row in rows] == [lead_id]
         assert rows[0]["status"] == "Follow-up Sent"
 
-        detail = asyncio.run(_request("GET", f"/admin/leads/{lead_id}", headers=headers))
+        detail = asyncio.run(_request("GET", f"/admin/leads/{lead_id}"))
         assert detail.status_code == 200
         body = detail.json()
         assert body["lead"]["id"] == lead_id
@@ -110,7 +105,6 @@ def test_admin_lead_detail_and_reply_endpoints(monkeypatch) -> None:
             _request(
                 "POST",
                 f"/admin/leads/{lead_id}/reply",
-                headers=headers,
                 json={"message": HOT_MESSAGE, "source_event_id": "chat-reply-1"},
             )
         )
@@ -118,34 +112,31 @@ def test_admin_lead_detail_and_reply_endpoints(monkeypatch) -> None:
         assert replied.json()["route"] == "book"
         assert replied.json()["duplicate_lead"] is True
 
-        detail_after = asyncio.run(_request("GET", f"/admin/leads/{lead_id}", headers=headers))
+        detail_after = asyncio.run(_request("GET", f"/admin/leads/{lead_id}"))
         assert detail_after.status_code == 200
         after = detail_after.json()
         assert len(after["messages"]) == 4
         assert [message["direction"] for message in after["messages"]] == ["in", "out", "in", "out"]
         assert len(after["audit"]) == 2
 
-        missing_detail = asyncio.run(_request("GET", "/admin/leads/missing", headers=headers))
+        missing_detail = asyncio.run(_request("GET", "/admin/leads/missing"))
         assert missing_detail.status_code == 404
         missing_reply = asyncio.run(
-            _request("POST", "/admin/leads/missing/reply", headers=headers, json={"message": "Hello"})
+            _request("POST", "/admin/leads/missing/reply", json={"message": "Hello"})
         )
         assert missing_reply.status_code == 404
     finally:
         app.dependency_overrides.clear()
 
 
-def test_admin_tick_uses_admin_token(monkeypatch) -> None:
+def test_admin_tick_is_public() -> None:
     class FakeRunner:
         def tick(self) -> TickResult:
             return TickResult(replies_processed=2, duplicate_replies=1)
 
-    monkeypatch.setenv("ADMIN_TOKEN", "admin-tick")
     app.dependency_overrides[get_task_runner] = lambda: FakeRunner()
     try:
-        unauthorized = asyncio.run(_request("POST", "/admin/tick"))
-        assert unauthorized.status_code == 401
-        ok = asyncio.run(_request("POST", "/admin/tick", headers={"X-Admin-Token": "admin-tick"}))
+        ok = asyncio.run(_request("POST", "/admin/tick"))
     finally:
         app.dependency_overrides.clear()
     assert ok.status_code == 200
@@ -153,7 +144,7 @@ def test_admin_tick_uses_admin_token(monkeypatch) -> None:
     assert ok.json()["duplicate_replies"] == 1
 
 
-def test_cors_allows_only_configured_web_origin_with_admin_header() -> None:
+def test_cors_allows_only_configured_web_origin_with_cron_header() -> None:
     allowed = asyncio.run(
         _request(
             "OPTIONS",
@@ -161,13 +152,13 @@ def test_cors_allows_only_configured_web_origin_with_admin_header() -> None:
             headers={
                 "Origin": "http://localhost:5500",
                 "Access-Control-Request-Method": "GET",
-                "Access-Control-Request-Headers": "x-admin-token",
+                "Access-Control-Request-Headers": "x-cron-secret",
             },
         )
     )
     assert allowed.status_code == 200
     assert allowed.headers["access-control-allow-origin"] == "http://localhost:5500"
-    assert "x-admin-token" in allowed.headers["access-control-allow-headers"].lower()
+    assert "x-cron-secret" in allowed.headers["access-control-allow-headers"].lower()
     blocked = asyncio.run(
         _request(
             "OPTIONS",
@@ -175,25 +166,20 @@ def test_cors_allows_only_configured_web_origin_with_admin_header() -> None:
             headers={
                 "Origin": "https://evil.example",
                 "Access-Control-Request-Method": "GET",
-                "Access-Control-Request-Headers": "x-admin-token",
+                "Access-Control-Request-Headers": "x-cron-secret",
             },
         )
     )
     assert "access-control-allow-origin" not in blocked.headers
 
 
-def test_fast_forward_clock_admin_endpoint(monkeypatch) -> None:
+def test_fast_forward_clock_admin_endpoint() -> None:
     clock = DemoClock()
     start = clock()
-    monkeypatch.setenv("ADMIN_TOKEN", "admin-clock")
     app.dependency_overrides[get_clock] = lambda: clock
     try:
-        unauthorized = asyncio.run(_request("POST", "/admin/clock/fast-forward", json={"hours": 24}))
-        assert unauthorized.status_code == 401
-
-        headers = {"X-Admin-Token": "admin-clock"}
         advanced = asyncio.run(
-            _request("POST", "/admin/clock/fast-forward", headers=headers, json={"hours": 24})
+            _request("POST", "/admin/clock/fast-forward", json={"hours": 24})
         )
         assert advanced.status_code == 200
         data = advanced.json()
@@ -202,7 +188,7 @@ def test_fast_forward_clock_admin_endpoint(monkeypatch) -> None:
         assert now >= start + timedelta(hours=24)
 
         bad = asyncio.run(
-            _request("POST", "/admin/clock/fast-forward", headers=headers, json={"hours": 0})
+            _request("POST", "/admin/clock/fast-forward", json={"hours": 0})
         )
         assert bad.status_code == 422
     finally:

@@ -3,8 +3,6 @@ import {
   apiWithTotal,
   h,
   card,
-  session,
-  authGate,
   clear,
   fill,
   skeletonRows,
@@ -18,13 +16,6 @@ import {
 import { threadView, composer } from "../lead-detail.js";
 
 async function render(root, ctx = {}) {
-  if (!session.adminToken) {
-    root.append(authGate({
-      description: "Conversation threads and manual replies are admin-only.",
-      onSaved: () => { clear(root); render(root, ctx); },
-    }));
-    return;
-  }
   const params = ctx.params || [];
   let selectedId = params[0] ? decodeURIComponent(params[0]) : null;
   let leads = [];

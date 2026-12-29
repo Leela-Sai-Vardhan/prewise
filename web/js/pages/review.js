@@ -3,7 +3,6 @@ import {
   h,
   card,
   session,
-  authGate,
   clear,
   fill,
   pageSkeleton,
@@ -57,13 +56,6 @@ function actionModal({ title, intro, fields, submitLabel, onSubmit }) {
 let cachedReviewQueue = null;
 
 async function render(root) {
-  if (!session.adminToken) {
-    root.append(authGate({
-      description: "Human review actions are admin-only and recorded in the audit log.",
-      onSaved: () => { clear(root); render(root); },
-    }));
-    return;
-  }
   const host = h("div", { class: "stack" }, cachedReviewQueue ? null : pageSkeleton("Loading review queue"));
   clear(root);
   root.append(host);

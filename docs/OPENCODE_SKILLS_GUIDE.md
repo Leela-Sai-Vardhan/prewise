@@ -102,7 +102,7 @@ Expected behavior: inspect `0001_init.sql` and backend access patterns, check un
 Improve the lead dashboard UI without changing backend behavior. Use prewise-frontend.
 ```
 
-Expected behavior: keep static HTML/CSS/JS in `web/`, handle loading/empty/error states, escape untrusted lead content, keep admin tokens out of source, and avoid backend changes.
+Expected behavior: keep static HTML/CSS/JS in `web/`, handle loading/empty/error states, escape untrusted lead content, keep credentials out of source, and avoid backend changes.
 
 ## Creating or updating future skills
 

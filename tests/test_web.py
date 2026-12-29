@@ -26,7 +26,24 @@ def test_web_assets_exist_and_index_links_them() -> None:
     assert len(styles) > 1000
 
 
-def test_web_renders_untrusted_data_safely_and_keeps_admin_token_in_memory() -> None:
+def test_web_icons_and_manifest_are_wired() -> None:
+    html = (WEB / "index.html").read_text(encoding="utf-8")
+    assert 'href="assets/favicon-32x32.png"' in html
+    assert 'href="assets/apple-touch-icon.png"' in html
+    assert 'href="site.webmanifest"' in html
+    assert 'src="assets/logo.png"' in html
+    for name in ("favicon-16x16.png", "favicon-32x32.png", "apple-touch-icon.png", "icon-192.png", "icon-512.png", "logo.png"):
+        assert (WEB / "assets" / name).exists()
+    assert '"src": "assets/icon-192.png"' in (WEB / "site.webmanifest").read_text(encoding="utf-8")
+
+
+def test_web_h_builds_svg_in_svg_namespace() -> None:
+    core = (WEB / "js" / "core.js").read_text(encoding="utf-8")
+    assert "http://www.w3.org/2000/svg" in core
+    assert "document.createElementNS(SVG_NS, tag)" in core
+
+
+def test_web_renders_untrusted_data_safely_without_admin_token_gate() -> None:
     script = _scripts()
     assert "innerHTML" not in script
     assert "outerHTML" not in script
@@ -35,7 +52,9 @@ def test_web_renders_untrusted_data_safely_and_keeps_admin_token_in_memory() -> 
     assert "eval(" not in script
     assert "sessionStorage" not in script
     assert "localStorage.setItem(API_STORAGE_KEY" in script
-    assert "adminToken" in script
+    assert "adminToken" not in script
+    assert "X-Admin-Token" not in script
+    assert "authGate" not in script
 
 
 def test_web_presets_cover_instagram_event_types_and_demo_controls() -> None:

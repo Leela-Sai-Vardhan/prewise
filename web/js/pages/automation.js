@@ -2,8 +2,6 @@ import {
   api,
   h,
   card,
-  session,
-  authGate,
   clear,
   pageSkeleton,
   errorState,
@@ -62,13 +60,6 @@ function stageCard(stage) {
 }
 
 async function render(root) {
-  if (!session.adminToken) {
-    root.append(authGate({
-      description: "Automation health and the retry queue are admin-only.",
-      onSaved: () => { clear(root); render(root); },
-    }));
-    return;
-  }
   const page = h("div", { class: "stack" }, pageSkeleton("Loading automation health"));
   clear(root);
   root.append(page);

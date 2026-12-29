@@ -3,8 +3,6 @@ import {
   queryString,
   h,
   card,
-  session,
-  authGate,
   clear,
   fill,
   skeletonRows,
@@ -28,13 +26,6 @@ function selectControl(label, options, value, onChange) {
 }
 
 async function render(root, ctx = {}) {
-  if (!session.adminToken) {
-    root.append(authGate({
-      description: "Lead records and their AI audit trails are admin-only.",
-      onSaved: () => { clear(root); render(root, ctx); },
-    }));
-    return;
-  }
   const params = ctx.params || [];
   const state = {
     q: "",

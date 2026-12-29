@@ -15,7 +15,7 @@ Keep the Prewise workflow safe when it handles untrusted lead messages and autom
 - Processing or storing user-submitted lead messages from website, Instagram-style, email replies, or chat.
 - Implementing or reviewing outbound email, follow-up, booking, nurture, or clarification messages.
 - Changing scoring, confidence, label thresholds, routing, status transitions, or human handover.
-- Implementing opt-out, message caps, allowlists, evidence checks, audit logs, PII masking, admin tokens, or secrets handling.
+- Implementing opt-out, message caps, allowlists, evidence checks, audit logs, PII masking, or secrets handling.
 - Reviewing a diff that touches security or data protection.
 
 Pair with `prewise-backend` for implementation, `prewise-database` for audit/RLS storage, and `prewise-evaluation` when changing scoring or prompts.
@@ -54,7 +54,7 @@ Pair with `prewise-backend` for implementation, `prewise-database` for audit/RLS
 - Sensitive cases go to human review immediately after scoring; complaints/legal/abuse/wants-human never enter automated follow-up.
 - Use synthetic data only. Use plus-aliases of test addresses and default-deny allowlist for real email; preserve `+tags` in de-duplication.
 - Secrets stay in environment variables. No keys, app passwords, service-role keys, or tokens in code, prompts, logs, audit payloads, or git.
-- Admin and cron endpoints require tokens; RLS stays enabled; service-role key stays server-side.
+- The reviewer console is open on synthetic data; cron endpoints require tokens; RLS stays enabled; service-role key stays server-side.
 - Mark deliberate simplifications with a `ponytail:` comment naming the ceiling and upgrade path.
 
 ## Testing requirements
