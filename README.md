@@ -6,6 +6,10 @@ Agentic lead workflow for the Prewise AI Engineer (AI Workflows) take-home: capt
 
 - **Web console & API (same-origin):** https://prewise-api.vercel.app
   - Health: `GET https://prewise-api.vercel.app/health`
+- **Demo video (YouTube):** https://youtu.be/ZBQtVDaoqKk
+
+[![Watch Demo Video on YouTube](https://img.shields.io/badge/YouTube-Watch%20Demo%20Video-red?style=for-the-badge&logo=youtube)](https://youtu.be/ZBQtVDaoqKk)
+
 - Open https://prewise-api.vercel.app/ directly (no `?api=` needed; `?api=` and **Settings** override are still supported for local/separate APIs). The Operations Console is open for reviewers with no login gate, so Overview, Leads, Review, Conversations, Automation, Analytics, Audit Log, and Demo controls load directly. It runs on synthetic demo data only.
 
 ## Project documents

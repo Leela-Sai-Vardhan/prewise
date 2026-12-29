@@ -13,12 +13,12 @@ Things only you can do (accounts, secrets, approvals). Never paste secrets into 
 - [x] **Bot Gmail & allowlist:** `GMAIL_ADDRESS`, `GMAIL_APP_PASSWORD`, and `EMAIL_ALLOWLIST` configured (wildcard `*` supported for tester verification); live outbound email + IMAP reply verified.
 - [x] **Cal.com & webhook:** free 30-minute event type (`CALCOM_EVENT_URL`) and webhook (`CALCOM_WEBHOOK_SECRET` pointing to `https://prewise-api.vercel.app/webhooks/calcom`) configured and verified via email booking flow.
 - [x] **Vercel token rotation:** exposed Vercel token/keys rotated in Vercel.
+- [x] **Demo video:** recorded and uploaded at https://youtu.be/ZBQtVDaoqKk (linked in `README.md`).
 
 ## Before submission
 
 - [ ] Review and defend assumptions in `README.md` (scoring, confidence, guards, routing, limits, timeout, park/nurture).
 - [ ] Confirm ownership of design decisions and update the AI-assistant disclosure in `README.md` if any other AI tools were used.
-- [ ] Record the 3-5 minute demo video (hot, warm, cold, adversarial, human review/demo clock).
 - [ ] Final submission-day check on the live links; add one clean demo lead if the demo needs persisted data.
 - [ ] Tell me if the deadline remaining in `PROJECT_CONTEXT.md` needs updating.
 
