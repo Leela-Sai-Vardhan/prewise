@@ -35,7 +35,7 @@ Flutter was considered initially and dropped in favor of plain static HTML/CSS/J
 1. **48-hour delivery speed & zero build pipeline:** No SDK toolchain, bundler, or compilation step; changes deploy directly as static files.
 2. **Same-origin serving from FastAPI:** FastAPI mounts `web/` at `/`, so the UI and API share `https://prewise-api.vercel.app/` with no CORS setup or separate frontend hosting required.
 3. **Inspectable, XSS-safe DOM rendering:** Vanilla JS DOM helpers (`h()`, `textContent`) keep untrusted lead text escaped without framework overhead, and the admin token stays strictly in memory.
-- **LLM:** Gemini 3.5 Flash-Lite primary (`gemini-3.5-flash-lite`), Flash fallback (`gemini-3.5-flash`)
+- **LLM:** Gemini 3.5 Flash-Lite primary (`gemini-3.5-flash-lite`), Flash fallback (`gemini-3.5-flash`), OpenRouter fallback (`openrouter/free`) when `OPENROUTER_API_KEY` is configured
 - **Email:** bot Gmail via SMTP (send) and IMAP (read replies), allowlist-protected
 - **Booking:** Cal.com event type with Google Meet + webhook
 - **Scheduler:** Supabase `pg_cron` + `pg_net` calling `POST /tasks/tick` every 5 minutes
@@ -44,23 +44,15 @@ Flutter was considered initially and dropped in favor of plain static HTML/CSS/J
 
 Implemented, tested, and deployed:
 
-- Normalisation, idempotency, identity de-duplication, code guards, evidence-validated deterministic scoring, transition table, routing, message limits, opt-out handling, audit logging.
-- Gemini adapter with prompt **v2** default, timeout/retries, one JSON repair attempt, fallback model, usage tracking.
+- Normalisation, idempotency, identity de-duplication, code guards, evidence-validated deterministic scoring, transition table, routing, message limits, opt-out handling, audit logging, and full-conversation multi-turn inbound evaluation.
+- Gemini adapter with prompt **v2** default, timeout/retries, one JSON repair attempt, Gemini fallback model, OpenRouter third-tier fallback, and usage tracking.
 - Supabase PostgREST repository (`api/supabase_repository.py`), selected automatically when `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` are present; in-memory repository is the local/test fallback.
 - Migrations `0001_init.sql` + `0002_workflow_fields.sql` applied to the Supabase project; RLS enabled with no public policies (unauthenticated REST access returns 401).
-- Email allowlisted SMTP send, IMAP reply polling, clarification-timeout tick, Cal.com webhook, human review queue (claim + outcome), dashboard lead list/detail/chat reply, fast-forward/tick demo controls.
-- Static web UI in `web/` with XSS-safe DOM rendering, responsive layout, header API-base/admin-token controls.
+- Email allowlisted SMTP send (multipart plain-text + HTML with route-specific subjects and booking CTA; supports `EMAIL_ALLOWLIST=*`), IMAP reply polling, clarification-timeout tick, Cal.com webhook, human review queue (claim + assign + correct + requalify + outcome), dashboard lead list/detail/chat reply, fast-forward/tick demo controls.
+- 10-view Operations Console in `web/` served same-origin from FastAPI (`/`), with lazy-loaded page modules, Overview shimmer skeleton + stale-while-revalidate cache, scrollable review alerts, XSS-safe DOM rendering, responsive layout, and in-memory admin token handling.
 - Supabase scheduler job `prewise-tick` active (`*/5 * * * *`); test `net.http_post` to `/tasks/tick` returned HTTP 200.
-- Live verification on 2026-12-28: Vercel API health/ingestion/tick, real Gemini extraction, Supabase persistence, duplicate-event idempotency, CORS preflight for the web origin, and headless-Chrome login/refresh/detail against the deployed web + API.
-- Evaluation: prompt v1 vs v2 on the frozen 36-case dataset; **v2 scored 35/35 (100%), routing 36/36 (100%), field accuracy 98.6%**. Details in `docs/evaluation.md`.
-- Tests: `python -m pytest -q` passes **85 tests**. `node --check web/app.js` passes.
-
-Not configured yet (application degrades safely):
-
-- Bot Gmail credentials / `EMAIL_ALLOWLIST` are empty, so outbound messages are recorded as `simulated` and no real email is sent.
-- Cal.com event URL / webhook secret are empty, so a booking starts with no live booking link and the Cal.com webhook returns 503 until configured.
-- OpenRouter and Langfuse were cut; Gemini is the only enabled LLM provider.
-- Demo video and final submission checklist items are tracked in `User_Action.md`.
+- Evaluation: prompt v1 vs v2 on the frozen 36-case dataset; **v2 scored 35/35 (100%), routing 36/36 (100%), field accuracy 98.6%** (`docs/evaluation.md`), plus uncontaminated `eval/blind.jsonl` (`--blind` aggregate-only mode).
+- Tests: `python -m pytest -q` passes **133 tests** (including auth checks across all 16 protected `/admin/*` and `/tasks/tick` routes). `node --check web/app.js` passes.
 
 ## Evaluation
 

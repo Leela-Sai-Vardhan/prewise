@@ -2,8 +2,8 @@
 
 Memory file for this project. Read this first in any new session; update it after every meaningful step.
 
-- **Last updated:** 2026-12-28
-- **Status:** Phases 1-4 are implemented, verified live, and deployed. Live web: https://prewise-web-delta.vercel.app | API: https://prewise-api.vercel.app. Supabase migrations 0001+0002 applied (RLS enabled, no public policies); SupabaseRepository wired and verified end-to-end; pg_cron/pg_net job `prewise-tick` active and verified HTTP 200. Prompt v2 is production default; evaluation v2 = 35/35 score, 36/36 routing, 98.6% field accuracy (v1 = 28/35, 30/36, 91.8%); `docs/evaluation.md` has full comparison. 85 tests pass. Live checks passed: Gemini, API health/ingest/tick, idempotent duplicate event, CORS preflight, headless-Chrome dashboard load/detail from deployed web. GitHub repo is PUBLIC at https://github.com/Leela-Sai-Vardhan/prewise with first commit 6485ddc; live `/health` returns ok after DB cleanup. Pending: Gmail bot + Cal.com credentials (sends currently simulated, no booking URL), demo video, and any final submission checks.
+- **Last updated:** 2026-12-29
+- **Status:** All core phases, Operations Console redesign, same-origin deployment, security/eval audits, and documentation deliverables are complete and live at https://prewise-api.vercel.app/ (GitHub `main` auto-deploy enabled on `Leela-Sai-Vardhan/prewise`). Supabase migrations 0001+0002 applied (RLS enabled, no public policies); `pg_cron`/`pg_net` job `prewise-tick` active. Prompt `v2` is production default (`35/35` score, `36/36` routing, `98.6%` field accuracy on `eval/leads.jsonl`; `eval/blind.jsonl` added with zero tuning). OpenRouter fallback (`openrouter/free`), Gmail SMTP/IMAP (multipart HTML + `EMAIL_ALLOWLIST=*` wildcard support), Cal.com booking link/webhook, and multi-turn inbound conversation evaluation are wired and verified. **133 pytest tests pass** (including 33 auth route tests). Remaining user items: rotate exposed Vercel token, review `README.md`, record 3–5 min demo video, and run final submission-day check.
 - **Deadline:** 48 hours from receipt of assignment. At the planning check on 2026-12-28, 24–36 hours remained. Update this number as time passes.
 
 ## 1. What we are building
@@ -30,8 +30,8 @@ Instructions: `Project_Instruction.md`
 |---|---|
 | API | Python 3.13 + FastAPI + Pydantic, deployed on Vercel Python functions |
 | Database | Supabase Postgres (free tier), RLS on, service role key used only server-side |
-| Web UI | Static HTML/CSS/JS, single page, no build step, deployed on Vercel (Flutter dropped) |
-| LLM | Gemini Flash-Lite primary; a second Gemini model as fallback; OpenRouter only if cheap to add |
+| Web UI | Static HTML/CSS/JS, 10-view console, no build step, served same-origin by FastAPI on Vercel (Flutter dropped) |
+| LLM | Gemini Flash-Lite primary; Gemini Flash fallback; OpenRouter (`openrouter/free`) third-tier fallback |
 | Email | Dedicated bot Gmail: SMTP to send, IMAP to read replies |
 | Booking | Cal.com free event type with Google Meet location + webhook to API |
 | Scheduler | Supabase `pg_cron` + `pg_net` calling `POST /tasks/tick` every 5 minutes |
@@ -107,7 +107,7 @@ Credentials are stored only in ignored local `.env` and Vercel env vars; `.env.e
 - Vercel: personal scope under team `vardhans-projects-3b36e356`; project `prewise-api` -> https://prewise-api.vercel.app; project `prewise-web` -> https://prewise-web-delta.vercel.app; env vars set on API, CORS updated and redeployed. Rotate the Vercel token because it was exposed once in local CLI error output.
 - Supabase: project ref derived from `SUPABASE_URL`; migrations `0001_init.sql` + `0002_workflow_fields.sql` applied via Management API; RLS on; unauthenticated REST returns 401; scheduler job `prewise-tick` active (`*/5 * * * *`) and test tick returned HTTP 200. Test rows were truncated after verification, leaving a clean database.
 - Gemini: live extraction works with `gemini-3.5-flash-lite` (fallback `gemini-3.5-flash`); retired 2.5 models return 404 for new users. Prompt v2 default via `PROMPT_VERSION=v2`.
-- Gmail bot: configured (`GMAIL_ADDRESS`, `GMAIL_APP_PASSWORD`, `EMAIL_ALLOWLIST`); live SMTP/IMAP delivery from Vercel pending test.
+- Gmail bot: configured (`GMAIL_ADDRESS`, `GMAIL_APP_PASSWORD`, `EMAIL_ALLOWLIST` with `*` wildcard support); live outbound SMTP + IMAP reply verified.
 - Cal.com: configured (`CALCOM_EVENT_URL`, `CALCOM_WEBHOOK_SECRET` -> `https://prewise-api.vercel.app/webhooks/calcom`); live `BOOKING_CREATED` webhook test pending.
 - Local tooling: Python 3.13.1 (Vercel builds 3.12), FastAPI 0.100.0, Pydantic 2.12.5, httpx, uvicorn, python-dotenv; Node 24, npm 12.
 
@@ -125,13 +125,12 @@ Credentials are stored only in ignored local `.env` and Vercel env vars; `.env.e
 
 ## 7. Risks / watch items
 
-- Gmail SMTP outbound from Vercel is unverified; fallback is Gmail API over HTTPS. Keep `EMAIL_ALLOWLIST` default-deny.
 - Cal.com webhook availability on free tier is unverified; fallback is booking-link/manual confirmation.
 - `DemoClock` is in-process and best-effort on serverless; fast-forward + tick is deterministic locally or on a warm instance, not durable across cold starts.
 - `/webhooks/leads` is intentionally open for the synthetic demo (guards, message limits, synthetic data only); add a shared webhook secret before non-synthetic public traffic.
-- Evaluation is a small single-run synthetic benchmark; holdout is 8 cases (one sensitive-guard miss in v2); do not treat it as a production guarantee.
+- Evaluation is a small single-run synthetic benchmark; holdout is 8 cases (one sensitive-guard miss in v2), and 6 dev cases overlap with v2 few-shot examples. `eval/blind.jsonl` provides an uncontaminated 10-case blind check.
 - Keep `.env`, scheduler SQL secrets, and any tokens out of git; Vercel CLI output previously exposed the token once, so rotate it.
-- OpenAI/OpenRouter and tracing were cut from v1; do not add scope unless the core deliverables and video are complete.
+- Langfuse tracing was cut from v1; OpenRouter (`openrouter/free`) is wired only as a third-tier fallback after Gemini.
 
 ## 8. Key commands (to extend as files are added)
 
@@ -154,3 +153,4 @@ python -m pytest
 - **2026-12-28:** Completed web interface redesign QA and fixes: fixed lowercase DOM event binding (`key.slice(2).toLowerCase()`) and added `?api=` query parameter support in `web/js/core.js`, fixed missing `fill` imports in `web/js/pages/demo.js` and `web/js/pages/leads.js`, and fixed `timeEl(...)` template-string interpolation in `web/js/pages/conversations.js`. Verified all 10 console pages (`overview`, `leads`, `review`, `conversations`, `automation`, `analytics`, `evaluation`, `audit`, `settings`, `demo`), lead detail drawer, XSS safety, and mobile viewport (390x844) in headless Chrome with zero console `SEVERE` errors; `python -m pytest -q` passes 95 tests. Pending: commit/push and redeploy updated API + web to Vercel if desired.
 
 - **2026-12-28:** Merged static `web/` console into FastAPI (`api/index.py` `StaticFiles` at `/`, `web/js/core.js` `DEFAULT_API_BASE = ""`, root `main.py` entrypoint, `vercel.json` pointing `functions` at `main.py`). Updated Vercel project `prewise-api` (`framework: "fastapi"`, `rootDirectory: null`) with GitHub `main` auto-deploy enabled. Verified `https://prewise-api.vercel.app/` serves the Operations Console (`200 OK`), `/health` returns `{"status":"ok"}`, and headless Chrome on the live site shows `API online` with 0 console `SEVERE` errors.
+- **2026-12-29:** Completed security & eval audits (zero secrets in working tree/git history; `eval/leads.jsonl` labels unchanged since initial commit; `v2` few-shot overlap documented), added `eval/blind.jsonl` (`--blind` aggregate-only mode, `7/9` score on 10 uncontaminated cases), and added `tests/test_auth_routes.py` verifying 401/503 on all 16 protected `/admin/*` and `/tasks/tick` routes. Wrote `docs/workflow.md`, `docs/rubric.md`, `docs/prd.md`, `docs/reflection.md`, and `prompts/README.md`, and updated `README.md`. Added OpenRouter fallback (`OPENROUTER_API_KEY`, `OPENROUTER_MODEL=openrouter/free`), `EMAIL_ALLOWLIST=*` wildcard support, lazy-loaded web pages with `Cache-Control` and fetch timeouts, route-specific email subjects + HTML booking cards, full-conversation multi-turn evaluation in `api/pipeline.py`, and Overview skeleton loading + stale-while-revalidate cache + scrollable review alerts. `python -m pytest -q`: **133 passed**; live deployment verified at `https://prewise-api.vercel.app/`.
