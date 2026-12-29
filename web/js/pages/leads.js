@@ -13,8 +13,8 @@ import {
   humanize,
   timeEl,
   debounce,
-} from "../core.js";
-import { openDetailDrawer } from "../lead-detail.js";
+} from "../core.js?v=20261229a";
+import { openDetailDrawer } from "../lead-detail.js?v=20261229a";
 
 const STATUSES = ["New", "Qualifying", "Scored", "Follow-up Sent", "Handed Over", "Nurture", "Opted-out", "Closed"];
 

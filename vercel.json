@@ -5,5 +5,16 @@
       "maxDuration": 60,
       "excludeFiles": "{tests/**,eval/cache/**,eval/archive/**,docs/**}"
     }
-  }
+  },
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    }
+  ]
 }

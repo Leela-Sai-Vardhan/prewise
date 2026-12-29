@@ -12,8 +12,8 @@ import {
   badge,
   timeEl,
   humanize,
-} from "../core.js";
-import { threadView, composer } from "../lead-detail.js";
+} from "../core.js?v=20261229a";
+import { threadView, composer } from "../lead-detail.js?v=20261229a";
 
 async function render(root, ctx = {}) {
   const params = ctx.params || [];

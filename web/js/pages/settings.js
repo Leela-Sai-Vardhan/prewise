@@ -8,7 +8,7 @@ import {
   card,
   toast,
   errText,
-} from "../core.js";
+} from "../core.js?v=20261229a";
 
 async function render(root) {
   const apiState = h("span", { class: "feedback", role: "status" });

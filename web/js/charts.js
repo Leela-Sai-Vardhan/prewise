@@ -1,4 +1,4 @@
-import { h, fmtNum, fmtPct, humanize } from "./core.js";
+import { h, fmtNum, fmtPct, humanize } from "./core.js?v=20261229a";
 
 const NS = "http://www.w3.org/2000/svg";
 const COLOR_HEX = {

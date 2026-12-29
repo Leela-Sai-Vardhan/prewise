@@ -14,7 +14,7 @@ import {
   errText,
   skeletonRows,
   errorState,
-} from "./core.js";
+} from "./core.js?v=20261229a";
 
 export function actionVariant(action) {
   const key = String(action || "").toLowerCase();

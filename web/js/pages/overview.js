@@ -10,9 +10,9 @@ import {
   timeEl,
   humanize,
   badge,
-} from "../core.js";
-import { trendChart, hbarList, donutChart } from "../charts.js";
-import { auditEntryView } from "../lead-detail.js";
+} from "../core.js?v=20261229a";
+import { trendChart, hbarList, donutChart } from "../charts.js?v=20261229a";
+import { auditEntryView } from "../lead-detail.js?v=20261229a";
 
 let cachedOverviewData = null;
 

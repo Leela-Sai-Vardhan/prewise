@@ -12,8 +12,8 @@ import {
   fmtMs,
   humanize,
   badge,
-} from "../core.js";
-import { actionVariant } from "../lead-detail.js";
+} from "../core.js?v=20261229a";
+import { actionVariant } from "../lead-detail.js?v=20261229a";
 
 function jsonPre(label, value) {
   const text = typeof value === "string" ? value : JSON.stringify(value, null, 2);

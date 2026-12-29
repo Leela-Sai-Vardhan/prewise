@@ -10,8 +10,8 @@ import {
   fmtMs,
   fmtUsd,
   humanize,
-} from "../core.js";
-import { trendChart, hbarList, donutChart } from "../charts.js";
+} from "../core.js?v=20261229a";
+import { trendChart, hbarList, donutChart } from "../charts.js?v=20261229a";
 
 const STATUS_COLORS = {
   "new": "slate",

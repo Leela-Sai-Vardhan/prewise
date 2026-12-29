@@ -14,8 +14,8 @@ def test_web_assets_exist_and_index_links_them() -> None:
     html = (WEB / "index.html").read_text(encoding="utf-8")
     script = (WEB / "app.js").read_text(encoding="utf-8")
     styles = (WEB / "styles.css").read_text(encoding="utf-8")
-    assert 'href="styles.css"' in html
-    assert 'src="app.js"' in html
+    assert 'href="styles.css?v=' in html
+    assert 'src="app.js?v=' in html
     assert 'type="module"' in html
     assert "Prewise Lead Automation" in html
     assert 'id="nav"' in html

@@ -10,8 +10,8 @@ import {
   fmtUsd,
   humanize,
   badge,
-} from "../core.js";
-import { confusionMatrixTable, fieldAccuracyRows, fieldLegend } from "../charts.js";
+} from "../core.js?v=20261229a";
+import { confusionMatrixTable, fieldAccuracyRows, fieldLegend } from "../charts.js?v=20261229a";
 
 const FIELD_ORDER = [
   "service_fit",

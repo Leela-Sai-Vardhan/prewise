@@ -11,7 +11,7 @@ import {
   statusBadge,
   toast,
   errText,
-} from "../core.js";
+} from "../core.js?v=20261229a";
 
 function decisionCell(label, value) {
   return h("div", { class: "decision-cell" },

@@ -1,17 +1,17 @@
-import { checkHealth, h, clear, clearCache, closeModal, pageSkeleton } from "./js/core.js";
-import { closeDetailDrawer } from "./js/lead-detail.js";
+import { checkHealth, h, clear, clearCache, closeModal, pageSkeleton } from "./js/core.js?v=20261229a";
+import { closeDetailDrawer } from "./js/lead-detail.js?v=20261229a";
 
 const PAGES = [
-  { id: "overview", title: "Overview", subtitle: "Live pipeline health, activity, and items awaiting a human.", group: "Monitor", icon: "i-overview", load: () => import("./js/pages/overview.js") },
-  { id: "leads", title: "Leads", subtitle: "Search, filter, sort, and inspect every captured lead.", group: "Monitor", icon: "i-leads", load: () => import("./js/pages/leads.js") },
-  { id: "review", title: "Human Review", subtitle: "Claim, correct, requalify, and resolve escalated leads.", group: "Operations", icon: "i-review", load: () => import("./js/pages/review.js") },
-  { id: "conversations", title: "Conversations", subtitle: "Inbound and outbound messages per lead, with manual reply (dry-run safe).", group: "Monitor", icon: "i-chat", load: () => import("./js/pages/conversations.js") },
-  { id: "automation", title: "Automation", subtitle: "Guardrails, outbound limits, scheduler status, and error queue.", group: "Operations", icon: "i-automation", load: () => import("./js/pages/automation.js") },
-  { id: "analytics", title: "Analytics", subtitle: "Lead volume, conversion funnel, and score trends over time.", group: "Monitor", icon: "i-analytics", load: () => import("./js/pages/analytics.js") },
-  { id: "evaluation", title: "Evaluation", subtitle: "Frozen 36-case benchmark comparing prompt v1 and v2.", group: "Workspace", icon: "i-evaluation", load: () => import("./js/pages/evaluation.js") },
-  { id: "audit", title: "Audit Log", subtitle: "Masked LLM inputs, outputs, latency, tokens, and decisions.", group: "Operations", icon: "i-audit", load: () => import("./js/pages/audit.js") },
-  { id: "settings", title: "Settings", subtitle: "API connection, reviewer identity, and safety posture.", group: "Workspace", icon: "i-settings", load: () => import("./js/pages/settings.js") },
-  { id: "demo", title: "Demo & Capture", subtitle: "Simulate website and Instagram leads, and advance the demo clock.", group: "Capture", icon: "i-demo", load: () => import("./js/pages/demo.js") },
+  { id: "overview", title: "Overview", subtitle: "Live pipeline health, activity, and items awaiting a human.", group: "Monitor", icon: "i-overview", load: () => import("./js/pages/overview.js?v=20261229a") },
+  { id: "leads", title: "Leads", subtitle: "Search, filter, sort, and inspect every captured lead.", group: "Monitor", icon: "i-leads", load: () => import("./js/pages/leads.js?v=20261229a") },
+  { id: "review", title: "Human Review", subtitle: "Claim, correct, requalify, and resolve escalated leads.", group: "Operations", icon: "i-review", load: () => import("./js/pages/review.js?v=20261229a") },
+  { id: "conversations", title: "Conversations", subtitle: "Inbound and outbound messages per lead, with manual reply (dry-run safe).", group: "Monitor", icon: "i-chat", load: () => import("./js/pages/conversations.js?v=20261229a") },
+  { id: "automation", title: "Automation", subtitle: "Guardrails, outbound limits, scheduler status, and error queue.", group: "Operations", icon: "i-automation", load: () => import("./js/pages/automation.js?v=20261229a") },
+  { id: "analytics", title: "Analytics", subtitle: "Lead volume, conversion funnel, and score trends over time.", group: "Monitor", icon: "i-analytics", load: () => import("./js/pages/analytics.js?v=20261229a") },
+  { id: "evaluation", title: "Evaluation", subtitle: "Frozen 36-case benchmark comparing prompt v1 and v2.", group: "Workspace", icon: "i-evaluation", load: () => import("./js/pages/evaluation.js?v=20261229a") },
+  { id: "audit", title: "Audit Log", subtitle: "Masked LLM inputs, outputs, latency, tokens, and decisions.", group: "Operations", icon: "i-audit", load: () => import("./js/pages/audit.js?v=20261229a") },
+  { id: "settings", title: "Settings", subtitle: "API connection, reviewer identity, and safety posture.", group: "Workspace", icon: "i-settings", load: () => import("./js/pages/settings.js?v=20261229a") },
+  { id: "demo", title: "Demo & Capture", subtitle: "Simulate website and Instagram leads, and advance the demo clock.", group: "Capture", icon: "i-demo", load: () => import("./js/pages/demo.js?v=20261229a") },
 ];
 const GROUP_ORDER = ["Monitor", "Operations", "Workspace", "Capture"];
 const PAGE_CACHE = new Map();
