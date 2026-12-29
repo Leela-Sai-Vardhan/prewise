@@ -12,7 +12,7 @@ import {
   timeEl,
   toast,
   errText,
-  loadingBox,
+  skeletonRows,
   errorState,
 } from "./core.js";
 
@@ -221,7 +221,7 @@ export function closeDetailDrawer() {
 async function loadDrawer(leadId) {
   const title = document.getElementById("drawerTitle");
   const body = document.getElementById("drawerBody");
-  fill(body, loadingBox("Loading lead detail…"));
+  fill(body, skeletonRows(4, "Loading lead detail"));
   try {
     const detail = await api(`/admin/leads/${encodeURIComponent(leadId)}`);
     if (activeLeadId !== leadId) return;

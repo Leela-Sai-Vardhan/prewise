@@ -2,7 +2,7 @@ import {
   h,
   card,
   clear,
-  loadingBox,
+  pageSkeleton,
   fmtDateTime,
   fmtNum,
   fmtPct,
@@ -103,15 +103,18 @@ function holdoutRows(hd) {
     h("div", { class: "kv-row" }, h("span", { class: "kv-key" }, "Unscored / missing"), h("span", { class: "kv-value" }, `${fmtNum(d.unscored_cases ?? 0)} / ${fmtNum(d.prediction_missing ?? 0)}`)));
 }
 
+let cachedEvaluation = null;
+
 async function render(root) {
-  const page = h("div", { class: "stack" }, loadingBox("Loading evaluation summary…"));
+  const page = h("div", { class: "stack" }, cachedEvaluation ? null : pageSkeleton("Loading evaluation summary"));
   clear(root);
   root.append(page);
-  let data;
-  try {
-    const res = await fetch("data/evaluation.json", { cache: "no-store" });
+  let data = cachedEvaluation;
+  if (!data) try {
+    const res = await fetch("data/evaluation.json", { cache: "default" });
     if (!res.ok) throw new Error(`evaluation.json returned HTTP ${res.status}`);
     data = await res.json();
+    cachedEvaluation = data;
   } catch (err) {
     clear(page);
     page.append(card({ title: "Evaluation summary unavailable" },

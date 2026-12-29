@@ -1,4 +1,4 @@
-import { checkHealth, h, clear, closeModal, loadingBox } from "./js/core.js";
+import { checkHealth, h, clear, clearCache, closeModal, pageSkeleton } from "./js/core.js";
 import { closeDetailDrawer } from "./js/lead-detail.js";
 
 const PAGES = [
@@ -16,6 +16,7 @@ const PAGES = [
 const GROUP_ORDER = ["Monitor", "Operations", "Workspace", "Capture"];
 const PAGE_CACHE = new Map();
 const SIDEBAR_KEY = "prewise_sidebar_collapsed";
+const THEME_KEY = "prewise_theme";
 
 function icon(symbolId) {
   return h("svg", { class: "icon", "aria-hidden": "true" }, h("use", { href: `#${symbolId}` }));
@@ -76,7 +77,7 @@ async function route() {
   }
   const view = document.getElementById("view");
   clear(view);
-  view.append(loadingBox(`Loading ${page.title}…`));
+  view.append(pageSkeleton(`Loading ${page.title}`));
   try {
     const mod = await loadPageModule(page);
     if (seq !== routeSeq) return;
@@ -109,9 +110,34 @@ function applySidebarCollapsed(shell, toggle, collapsed, persist) {
   }
 }
 
+function currentTheme() {
+  return document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+}
+
+function applyTheme(theme, persist) {
+  const dark = theme === "dark";
+  if (dark) document.documentElement.dataset.theme = "dark";
+  else delete document.documentElement.dataset.theme;
+  const button = document.getElementById("themeToggle");
+  if (button) {
+    const label = dark ? "Switch to light theme" : "Switch to dark theme";
+    button.setAttribute("aria-label", label);
+    button.title = label;
+    button.setAttribute("aria-pressed", String(dark));
+  }
+  if (persist) {
+    try { localStorage.setItem(THEME_KEY, dark ? "dark" : "light"); } catch (_) { /* storage unavailable */ }
+  }
+}
+
 function wireShell() {
   window.addEventListener("hashchange", route);
-  document.getElementById("refreshPage").addEventListener("click", () => { route(); });
+  document.getElementById("refreshPage").addEventListener("click", () => { clearCache(); route(); });
+  const themeToggle = document.getElementById("themeToggle");
+  applyTheme(currentTheme(), false);
+  themeToggle.addEventListener("click", () => {
+    applyTheme(currentTheme() === "dark" ? "light" : "dark", true);
+  });
   document.getElementById("drawerClose").addEventListener("click", closeDrawerAndHash);
   document.getElementById("drawerBackdrop").addEventListener("click", closeDrawerAndHash);
   document.getElementById("modalClose").addEventListener("click", closeModal);

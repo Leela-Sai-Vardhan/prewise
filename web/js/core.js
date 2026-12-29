@@ -35,6 +35,7 @@ export function saveApiBase(value) {
   if (clean && !/^https?:\/\//i.test(clean)) {
     throw new ApiError("API base must start with http:// or https://", 0);
   }
+  clearCache();
   if (clean) {
     localStorage.setItem(API_STORAGE_KEY, clean);
   } else {
@@ -50,7 +51,25 @@ function setConnection(state, text) {
   pill.textContent = text;
 }
 
-async function request(path, { method = "GET", body, admin = true, timeoutMs } = {}) {
+const responseCache = new Map();
+const inFlight = new Map();
+let cacheGeneration = 0;
+let lastAdminToken = "";
+
+export function clearCache() {
+  responseCache.clear();
+  inFlight.clear();
+  cacheGeneration += 1;
+}
+
+function syncAuthScope() {
+  if (session.adminToken !== lastAdminToken) {
+    lastAdminToken = session.adminToken;
+    clearCache();
+  }
+}
+
+async function performRequest(path, { method = "GET", body, admin = true, timeoutMs } = {}) {
   const headers = { Accept: "application/json" };
   if (body !== undefined) headers["Content-Type"] = "application/json";
   if (admin) {
@@ -104,6 +123,36 @@ async function request(path, { method = "GET", body, admin = true, timeoutMs } =
   return { data, total };
 }
 
+async function request(path, options = {}) {
+  const { method = "GET", admin = true, cache = true, ttlMs } = options;
+  syncAuthScope();
+  const cacheable = String(method).toUpperCase() === "GET" && cache !== false;
+  if (!cacheable) {
+    const result = await performRequest(path, options);
+    if (String(method).toUpperCase() !== "GET" && admin) clearCache();
+    return result;
+  }
+  const key = `${admin ? "a" : "p"}:${path}`;
+  const hit = responseCache.get(key);
+  if (hit && hit.expires > Date.now()) return { data: hit.data, total: hit.total };
+  const pending = inFlight.get(key);
+  if (pending) return pending;
+  const generation = cacheGeneration;
+  const ttl = ttlMs ?? (admin ? 15000 : 60000);
+  const promise = performRequest(path, options)
+    .then((result) => {
+      if (generation === cacheGeneration) {
+        responseCache.set(key, { data: result.data, total: result.total, expires: Date.now() + ttl });
+      }
+      return result;
+    })
+    .finally(() => {
+      if (inFlight.get(key) === promise) inFlight.delete(key);
+    });
+  inFlight.set(key, promise);
+  return promise;
+}
+
 export async function api(path, options = {}) {
   return (await request(path, options)).data;
 }
@@ -114,7 +163,7 @@ export async function apiWithTotal(path, options = {}) {
 
 export async function checkHealth() {
   try {
-    await api("/health", { admin: false });
+    await api("/health", { admin: false, cache: false });
     if (!session.adminToken) setConnection("ok", "API online");
     return true;
   } catch {
@@ -189,6 +238,32 @@ export function card({ title, subtitle, actions, flush = false, foot, className 
 
 export function loadingBox(text = "Loading…") {
   return h("div", { class: "loading-row" }, h("span", { class: "spinner", "aria-hidden": "true" }), text);
+}
+
+export function peekCache(path, { admin = true } = {}) {
+  syncAuthScope();
+  const hit = responseCache.get(`${admin ? "a" : "p"}:${path}`);
+  return hit && hit.expires > Date.now() ? hit.data : undefined;
+}
+
+export function skeletonRows(count = 4, label = "Loading list") {
+  return h("div", { class: "skeleton-rows", "aria-busy": "true", "aria-label": label },
+    ...Array.from({ length: count }, () => h("div", { class: "skeleton skeleton-row" })));
+}
+
+export function pageSkeleton(label = "Loading") {
+  return h("div", { class: "stack", "aria-busy": "true", "aria-label": label },
+    h("div", { class: "kpi-grid" },
+      h("div", { class: "card skeleton skeleton-kpi" }),
+      h("div", { class: "card skeleton skeleton-kpi" }),
+      h("div", { class: "card skeleton skeleton-kpi" }),
+      h("div", { class: "card skeleton skeleton-kpi" })),
+    h("div", { class: "split" },
+      h("div", { class: "card skeleton skeleton-card" }),
+      h("div", { class: "card skeleton skeleton-card" })),
+    h("div", { class: "split-even" },
+      h("div", { class: "card skeleton skeleton-card" }),
+      h("div", { class: "card skeleton skeleton-card" })));
 }
 
 export function errorState(err, onRetry) {

@@ -92,5 +92,4 @@ def get_dashboard_service() -> DashboardService:
 
 @lru_cache(maxsize=1)
 def get_analytics_service() -> AnalyticsService:
-    pipeline = get_pipeline()
-    return AnalyticsService(repo=pipeline.repo, clock=get_clock())
+    return AnalyticsService(repo=get_repository(), clock=get_clock())

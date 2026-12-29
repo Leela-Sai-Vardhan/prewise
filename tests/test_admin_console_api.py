@@ -8,7 +8,7 @@ from typing import Any
 import httpx
 import pytest
 
-from api.analytics import AnalyticsService, resolve_range
+from api.analytics import REPLY_ERROR_STAGES, ROUTING_ACTIONS, AnalyticsService, resolve_range
 from api.dashboard import DashboardService
 from api.index import app
 from api.pipeline import LeadPipeline
@@ -928,5 +928,123 @@ def test_automation_endpoint_stages_errors_and_capabilities(monkeypatch) -> None
             )
         )
         assert bad.status_code == 422
+    finally:
+        app.dependency_overrides.clear()
+
+
+def _snapshot_from(repo: InMemoryRepository, kind: str, start: datetime, end: datetime) -> dict[str, Any]:
+    def in_range(value: datetime) -> bool:
+        return start <= value <= end
+
+    leads = repo.list_leads()
+    if kind == "metrics":
+        leads_in_range = [lead for lead in leads if in_range(lead.created_at)]
+        lead_ids = {lead.id for lead in leads_in_range}
+        review_leads = sorted(
+            (lead for lead in leads if lead.status.value == "Handed Over"),
+            key=lambda lead: lead.updated_at,
+            reverse=True,
+        )[:5]
+        review_ids = {lead.id for lead in review_leads}
+        review_messages: dict[str, dict[str, Any]] = {}
+        for message in repo.list_all_messages():
+            if message.lead_id in review_ids and message.direction == "in":
+                review_messages[message.lead_id] = {
+                    "lead_id": message.lead_id,
+                    "body": message.body,
+                }
+        return {
+            "leads": leads_in_range,
+            "messages": [m for m in repo.list_all_messages() if m.lead_id in lead_ids],
+            "activities": [a for a in repo.list_all_activities() if in_range(a.created_at)],
+            "audit": [a for a in repo.list_audit() if in_range(a.created_at)],
+            "review_leads": review_leads,
+            "review_activities": [a for a in repo.list_all_activities() if a.lead_id in review_ids],
+            "review_messages": list(review_messages.values()),
+        }
+
+    messages = [m for m in repo.list_all_messages() if in_range(m.created_at)]
+    activities = [a for a in repo.list_all_activities() if in_range(a.created_at)]
+    audit = [a for a in repo.list_audit() if in_range(a.created_at)]
+    errors = [e for e in repo.list_errors() if in_range(e.created_at)]
+    events = [e for e in repo.list_events() if in_range(e.created_at)]
+    route_labels = {key for key, _ in ROUTING_ACTIONS}
+
+    def stage_counts(stages: set[str]) -> int:
+        return sum(1 for error in errors if error.stage in stages)
+
+    status_counts: dict[str, int] = {}
+    for lead in leads:
+        status_counts[lead.status.value] = status_counts.get(lead.status.value, 0) + 1
+    message_counts: dict[str, int] = {}
+    for message in messages:
+        message_counts[message.status] = message_counts.get(message.status, 0) + 1
+    error_stage_counts: dict[str, int] = {}
+    for error in errors:
+        error_stage_counts[error.stage] = error_stage_counts.get(error.stage, 0) + 1
+    return {
+        "leads_total": sum(1 for lead in leads if in_range(lead.created_at)),
+        "scored_count": sum(1 for lead in leads if in_range(lead.created_at) and lead.score is not None),
+        "pending_review": sum(1 for lead in leads if lead.status.value == "Handed Over"),
+        "status_counts": [{"status": key, "count": count} for key, count in status_counts.items()],
+        "event_stats": {
+            "total": len(events),
+            "processed": sum(1 for event in events if event.state == "processed"),
+            "failed": sum(1 for event in events if event.state == "failed"),
+        },
+        "message_stats": {
+            "inbound": sum(1 for m in messages if m.direction == "in"),
+            "outbound": sum(1 for m in messages if m.direction == "out"),
+            "failed": sum(1 for m in messages if m.direction == "out" and m.status == "failed"),
+            "simulated": sum(1 for m in messages if m.direction == "out" and m.status == "simulated"),
+            "by_status": [{"status": key, "count": count} for key, count in message_counts.items()],
+        },
+        "activity_stats": {
+            "routing": sum(1 for a in activities if a.type in route_labels),
+            "bookings": sum(1 for a in activities if a.type in {"calcom_booked", "calcom_rescheduled", "calcom_cancelled"}),
+            "timeouts": sum(1 for a in activities if a.type == "clarification_timeout"),
+        },
+        "audit_stats": {
+            "entries": len(audit),
+            "ai_calls": sum(1 for a in audit if a.latency_ms is not None),
+        },
+        "recent_audit": sorted(audit, key=lambda a: a.created_at, reverse=True)[:20],
+        "error_stats": {
+            "pending": sum(1 for e in repo.list_errors() if e.state == "pending"),
+            "by_stage": [{"stage": key, "count": count} for key, count in error_stage_counts.items()],
+        },
+        "error_queue": sorted(repo.list_errors(), key=lambda e: e.created_at, reverse=True)[:50],
+    }
+
+
+def test_snapshot_paths_match_in_memory_metrics_and_automation(monkeypatch) -> None:
+    repo, clock, _ = _metrics_scenario(monkeypatch)
+    service = AnalyticsService(repo=repo, clock=clock)
+    plain_metrics = service.metrics()
+    plain_automation = service.automation()
+    repo.dashboard_snapshot = lambda kind, start, end: _snapshot_from(repo, kind, start, end)
+    assert service.metrics().model_dump(mode="json") == plain_metrics.model_dump(mode="json")
+    assert service.automation().model_dump(mode="json") == plain_automation.model_dump(mode="json")
+
+
+def test_admin_get_responses_set_private_cache_and_support_etag_304(monkeypatch) -> None:
+    repo, clock, _ = _metrics_scenario(monkeypatch)
+    analytics_service = AnalyticsService(repo=repo, clock=clock)
+    monkeypatch.setenv("ADMIN_TOKEN", "console-test")
+    app.dependency_overrides[get_analytics_service] = lambda: analytics_service
+    try:
+        first = asyncio.run(_request("GET", "/admin/metrics", headers=ADMIN))
+        assert first.status_code == 200
+        assert first.headers["cache-control"] == "private, max-age=15, stale-while-revalidate=30"
+        etag = first.headers["etag"]
+        assert etag
+
+        second = asyncio.run(_request("GET", "/admin/metrics", headers={**ADMIN, "If-None-Match": etag}))
+        assert second.status_code == 304
+        assert second.content == b""
+        assert second.headers["etag"] == etag
+
+        health = asyncio.run(_request("GET", "/health"))
+        assert "private" not in health.headers.get("cache-control", "")
     finally:
         app.dependency_overrides.clear()

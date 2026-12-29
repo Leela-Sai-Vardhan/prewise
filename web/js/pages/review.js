@@ -6,7 +6,7 @@ import {
   authGate,
   clear,
   fill,
-  loadingBox,
+  pageSkeleton,
   errorState,
   badge,
   scoreBadge,
@@ -54,6 +54,8 @@ function actionModal({ title, intro, fields, submitLabel, onSubmit }) {
   });
 }
 
+let cachedReviewQueue = null;
+
 async function render(root) {
   if (!session.adminToken) {
     root.append(authGate({
@@ -62,7 +64,7 @@ async function render(root) {
     }));
     return;
   }
-  const host = h("div", { class: "stack" }, loadingBox("Loading review queue…"));
+  const host = h("div", { class: "stack" }, cachedReviewQueue ? null : pageSkeleton("Loading review queue"));
   clear(root);
   root.append(host);
   let activeCategory = "all";
@@ -203,42 +205,49 @@ async function render(root) {
         h("a", { class: "btn ghost small", href: `#/leads/${id}` }, "Open lead")));
   }
 
+  function draw(queue) {
+    cachedReviewQueue = queue;
+    const items = queue.items || [];
+    const categories = queue.categories || [];
+    const visible = activeCategory === "all"
+      ? items
+      : items.filter((item) => (item.categories || []).includes(activeCategory));
+    const pick = (key) => { activeCategory = key; draw(queue); };
+    const chips = h("div", { class: "chip-row", role: "group", "aria-label": "Filter by review category" },
+      h("button", {
+        class: `chip${activeCategory === "all" ? " active" : ""}`,
+        type: "button",
+        onClick: () => pick("all"),
+      }, "All", h("span", { class: "chip-count" }, String(queue.total ?? items.length))),
+      ...categories.map((category) => h("button", {
+        class: `chip${activeCategory === category.key ? " active" : ""}`,
+        type: "button",
+        onClick: () => pick(category.key),
+      }, category.label, h("span", { class: "chip-count" }, String(category.count)))));
+    const header = card({
+      title: `Human review${queue.total ? ` · ${queue.total} awaiting` : ""}`,
+      subtitle: `Acting as ${session.reviewer} · change the reviewer name under Settings. Actions never send real email.`,
+    }, chips);
+    const list = visible.length
+      ? h("div", null, ...visible.map(itemView))
+      : card({}, h("div", { class: "empty" }, activeCategory === "all"
+          ? "Review queue is clear. Sensitive, conflicting, or low-confidence leads will land here."
+          : "No leads in this category right now."));
+    clear(host);
+    host.append(header, list);
+  }
+
   async function load() {
-    fill(host, loadingBox("Loading review queue…"));
+    if (!cachedReviewQueue) fill(host, pageSkeleton("Loading review queue"));
     try {
       const queue = await api("/admin/review/queue");
-      const items = queue.items || [];
-      const categories = queue.categories || [];
-      const visible = activeCategory === "all"
-        ? items
-        : items.filter((item) => (item.categories || []).includes(activeCategory));
-      const chips = h("div", { class: "chip-row", role: "group", "aria-label": "Filter by review category" },
-        h("button", {
-          class: `chip${activeCategory === "all" ? " active" : ""}`,
-          type: "button",
-          onClick: () => { activeCategory = "all"; load(); },
-        }, "All", h("span", { class: "chip-count" }, String(queue.total ?? items.length))),
-        ...categories.map((category) => h("button", {
-          class: `chip${activeCategory === category.key ? " active" : ""}`,
-          type: "button",
-          onClick: () => { activeCategory = category.key; load(); },
-        }, category.label, h("span", { class: "chip-count" }, String(category.count)))));
-      const header = card({
-        title: `Human review${queue.total ? ` · ${queue.total} awaiting` : ""}`,
-        subtitle: `Acting as ${session.reviewer} · change the reviewer name under Settings. Actions never send real email.`,
-      }, chips);
-      const list = visible.length
-        ? h("div", null, ...visible.map(itemView))
-        : card({}, h("div", { class: "empty" }, activeCategory === "all"
-            ? "Review queue is clear. Sensitive, conflicting, or low-confidence leads will land here."
-            : "No leads in this category right now."));
-      clear(host);
-      host.append(header, list);
+      draw(queue);
     } catch (err) {
       fill(host, errorState(err, load));
     }
   }
 
+  if (cachedReviewQueue) draw(cachedReviewQueue);
   await load();
 }
 

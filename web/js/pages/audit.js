@@ -7,7 +7,7 @@ import {
   authGate,
   clear,
   fill,
-  loadingBox,
+  skeletonRows,
   errorState,
   fmtDateTime,
   fmtNum,
@@ -39,9 +39,10 @@ async function render(root) {
     return;
   }
   const state = { lead_id: "", action: "", model: "", prompt_version: "", from: "", to: "", offset: 0, limit: 50 };
-  const tableHost = h("div", null, loadingBox("Loading audit log…"));
+  const tableHost = h("div", null, skeletonRows(6, "Loading audit log"));
   const pageInfo = h("span", { class: "page-info" });
   let total = 0;
+  let loadSeq = 0;
 
   const leadInput = h("input", { type: "text", placeholder: "Lead id", maxlength: 100 });
   const actionInput = h("input", { type: "text", placeholder: "e.g. send_reply", maxlength: 100 });
@@ -159,9 +160,11 @@ async function render(root) {
       limit: state.limit,
       offset: state.offset,
     });
-    fill(tableHost, loadingBox("Loading audit log…"));
+    const seq = ++loadSeq;
+    fill(tableHost, skeletonRows(6, "Loading audit log"));
     try {
       const pageData = await api(`/admin/audit${qs}`);
+      if (seq !== loadSeq) return;
       const items = pageData.items || [];
       total = pageData.total ?? items.length;
       if (!items.length) {
@@ -183,6 +186,7 @@ async function render(root) {
       prevBtn.disabled = state.offset <= 0;
       nextBtn.disabled = state.offset + state.limit >= total;
     } catch (err) {
+      if (seq !== loadSeq) return;
       fill(tableHost, errorState(err, load));
       pageInfo.textContent = "";
       prevBtn.disabled = true;

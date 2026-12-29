@@ -5,7 +5,7 @@ import {
   session,
   authGate,
   clear,
-  loadingBox,
+  pageSkeleton,
   errorState,
   fmtDateTime,
   fmtNum,
@@ -49,7 +49,7 @@ async function render(root) {
     }));
     return;
   }
-  const page = h("div", { class: "stack" }, loadingBox("Loading analytics…"));
+  const page = h("div", { class: "stack" }, pageSkeleton("Loading analytics"));
   clear(root);
   root.append(page);
   try {

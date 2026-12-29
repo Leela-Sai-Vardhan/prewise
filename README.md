@@ -47,12 +47,12 @@ Implemented, tested, and deployed:
 - Normalisation, idempotency, identity de-duplication, code guards, evidence-validated deterministic scoring, transition table, routing, message limits, opt-out handling, audit logging, and full-conversation multi-turn inbound evaluation.
 - Gemini adapter with prompt **v2** default, timeout/retries, one JSON repair attempt, Gemini fallback model, OpenRouter third-tier fallback, and usage tracking.
 - Supabase PostgREST repository (`api/supabase_repository.py`), selected automatically when `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` are present; in-memory repository is the local/test fallback.
-- Migrations `0001_init.sql` + `0002_workflow_fields.sql` applied to the Supabase project; RLS enabled with no public policies (unauthenticated REST access returns 401).
+- Migrations `0001_init.sql` + `0002_workflow_fields.sql` applied to the Supabase project; RLS enabled with no public policies (unauthenticated REST access returns 401). `0003_dashboard_aggregates.sql` (dashboard aggregate RPC + indexes) is applied and verified on the Prewise project.
 - Email allowlisted SMTP send (multipart plain-text + HTML with route-specific subjects and booking CTA; supports `EMAIL_ALLOWLIST=*`), IMAP reply polling, clarification-timeout tick, Cal.com webhook, human review queue (claim + assign + correct + requalify + outcome), dashboard lead list/detail/chat reply, fast-forward/tick demo controls.
 - 10-view Operations Console in `web/` served same-origin from FastAPI (`/`), with a flat enterprise theme, collapsible icon sidebar, lazy-loaded page modules, Overview shimmer skeleton + stale-while-revalidate cache, scrollable review alerts, XSS-safe DOM rendering, responsive layout, and in-memory admin token handling.
 - Supabase scheduler job `prewise-tick` active (`*/5 * * * *`); test `net.http_post` to `/tasks/tick` returned HTTP 200.
 - Evaluation: prompt v1 vs v2 on the frozen 36-case dataset; **v2 scored 35/35 (100%), routing 36/36 (100%), field accuracy 98.6%** (`docs/evaluation.md`), plus uncontaminated `eval/blind.jsonl` (`--blind` aggregate-only mode).
-- Tests: `python -m pytest -q` passes **133 tests** (including auth checks across all 16 protected `/admin/*` and `/tasks/tick` routes). `node --check web/app.js` passes.
+- Tests: `python -m pytest -q` passes **137 tests** (including auth checks across all 16 protected `/admin/*` and `/tasks/tick` routes). JS syntax is checked with `node --check`.
 
 ## Evaluation
 
@@ -111,8 +111,9 @@ Migrations (already applied to the deployed project) are in `supabase/migrations
 
 1. `0001_init.sql` - tables, indexes, triggers, RLS enablement, revoke public table access.
 2. `0002_workflow_fields.sql` - `questions_asked`, `last_outbound_at`, `signals`, and the max-4-messages constraint.
+3. `0003_dashboard_aggregates.sql` - dashboard aggregate RPC (`dashboard_snapshot`) and list/range indexes.
 
-Run order in a fresh project: `0001_init.sql`, then `0002_workflow_fields.sql` in the Supabase SQL editor (or via the Management API with a personal access token). Only the service role key can read/write; the API uses it server-side from environment variables.
+Run order in a fresh project: `0001_init.sql`, then `0002_workflow_fields.sql`, then `0003_dashboard_aggregates.sql` in the Supabase SQL editor (or via the Management API with a personal access token). Only the service role key can read/write; the API uses it server-side from environment variables.
 
 Scheduler: `supabase/scheduler.sql.example` is a template only. The live job was configured with the deployed API URL and `CRON_SECRET` via the Supabase Management API; the secret is not committed. The job is `prewise-tick`, every 5 minutes, calling `POST https://prewise-api.vercel.app/tasks/tick` with `X-Cron-Secret`.
 

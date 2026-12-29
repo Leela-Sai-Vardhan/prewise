@@ -156,6 +156,8 @@ class Repository(Protocol):
 
     def list_leads(self) -> list[LeadRecord]: ...
 
+    def dashboard_snapshot(self, kind: str, start: datetime, end: datetime) -> dict[str, Any] | None: ...
+
 
 # ponytail: in-memory repository for local/tests; add SupabaseRepository when credentials exist
 class InMemoryRepository:
@@ -345,3 +347,6 @@ class InMemoryRepository:
 
     def list_leads(self) -> list[LeadRecord]:
         return [lead.model_copy(deep=True) for lead in self.leads.values()]
+
+    def dashboard_snapshot(self, kind: str, start: datetime, end: datetime) -> dict[str, Any] | None:
+        return None

@@ -79,3 +79,19 @@ def test_web_dom_helpers_and_imports_are_safe() -> None:
         src = (WEB / "js" / "pages" / page).read_text(encoding="utf-8")
         assert "fill(" in src
         assert "fill," in src or "fill " in src
+
+
+def test_web_theme_toggle_and_dark_tokens_are_wired() -> None:
+    html = (WEB / "index.html").read_text(encoding="utf-8")
+    script = (WEB / "app.js").read_text(encoding="utf-8")
+    styles = (WEB / "styles.css").read_text(encoding="utf-8")
+    charts = (WEB / "js" / "charts.js").read_text(encoding="utf-8")
+    assert 'id="themeToggle"' in html
+    assert "prewise_theme" in html
+    assert "prewise_theme" in script
+    assert "localStorage.setItem(THEME_KEY" in script
+    assert ':root[data-theme="dark"]' in styles
+    assert "--chart-brand:" in styles
+    assert "var(--chart-" in charts
+    assert "prefers-reduced-motion" in styles
+    assert "skeleton-row" in styles

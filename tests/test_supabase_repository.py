@@ -274,3 +274,80 @@ def test_supabase_identity_conflict_message_duplicate_and_errors() -> None:
     leads = repo.list_leads()
     assert {lead.id for lead in leads} == {first.id, second.id}
     assert all(isinstance(lead, type(first)) for lead in leads)
+
+
+def test_dashboard_snapshot_rpc_posts_range_and_parses_rows() -> None:
+    requests: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        payload = json.loads(request.content)
+        if payload["p_kind"] == "automation":
+            return httpx.Response(
+                200,
+                json={
+                    "event_stats": {"total": 3, "processed": 2, "failed": 1},
+                    "recent_audit": [
+                        {
+                            "lead_id": "lead-1",
+                            "event_id": 7,
+                            "input_masked": "hello",
+                            "created_at": "2026-12-28T11:00:00+00:00",
+                        }
+                    ],
+                    "error_queue": [
+                        {
+                            "stage": "extraction",
+                            "payload": {},
+                            "attempts": 1,
+                            "last_error": "timeout",
+                            "next_retry_at": "2026-12-28T12:05:00+00:00",
+                            "state": "pending",
+                            "created_at": "2026-12-28T12:00:00+00:00",
+                        }
+                    ],
+                },
+                request=request,
+            )
+        return httpx.Response(
+            200,
+            json={
+                "leads": [],
+                "messages": [],
+                "activities": [],
+                "audit": [],
+                "review_leads": [],
+                "review_activities": [],
+                "review_messages": [],
+            },
+            request=request,
+        )
+
+    repo = SupabaseRepository(
+        url="https://demo.supabase.co",
+        service_role_key="service-role-test",
+        transport=httpx.MockTransport(handler),
+    )
+    start = datetime(2026, 12, 27, 12, 0, tzinfo=timezone.utc)
+    snapshot = repo.dashboard_snapshot("automation", start, FIXED_NOW)
+    assert snapshot is not None
+    assert snapshot["event_stats"]["total"] == 3
+    assert snapshot["recent_audit"][0].event_id == "7"
+    assert snapshot["error_queue"][0].stage == "extraction"
+    assert requests[0].url.path.endswith("/rest/v1/rpc/dashboard_snapshot")
+    assert json.loads(requests[0].content) == {
+        "p_kind": "automation",
+        "p_from": start.isoformat(),
+        "p_to": FIXED_NOW.isoformat(),
+    }
+
+    metrics = repo.dashboard_snapshot("metrics", start, FIXED_NOW)
+    assert metrics == {
+        "leads": [],
+        "messages": [],
+        "activities": [],
+        "audit": [],
+        "review_leads": [],
+        "review_activities": [],
+        "review_messages": [],
+    }

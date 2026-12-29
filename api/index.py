@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import secrets
@@ -9,6 +10,7 @@ from pathlib import Path
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from starlette.datastructures import MutableHeaders
 
 from api.analytics import AnalyticsService
 from api.calcom import process_calcom_event, verify_calcom_signature
@@ -73,6 +75,49 @@ async def add_static_cache_headers(request: Request, call_next):
         elif path == "/":
             response.headers.setdefault("Cache-Control", "public, max-age=60, stale-while-revalidate=300")
     return response
+
+
+class AdminCacheMiddleware:
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http" or scope["method"] != "GET" or not scope["path"].startswith("/admin/"):
+            await self.app(scope, receive, send)
+            return
+        chunks: list[bytes] = []
+        start: dict | None = None
+
+        async def capture(message):
+            nonlocal start
+            if message["type"] == "http.response.start":
+                start = message
+            elif message["type"] == "http.response.body":
+                chunks.append(message.get("body", b""))
+
+        await self.app(scope, receive, capture)
+        body = b"".join(chunks)
+        status = start["status"] if start else 500
+        headers = MutableHeaders(raw=list(start["headers"])) if start else MutableHeaders()
+        if status == 200:
+            etag = f'"{hashlib.sha256(body).hexdigest()[:32]}"'
+            headers["Cache-Control"] = "private, max-age=15, stale-while-revalidate=30"
+            headers["ETag"] = etag
+            if_none_match = next(
+                (value.decode("latin-1") for key, value in scope.get("headers", []) if key == b"if-none-match"),
+                "",
+            )
+            tags = {part.strip().removeprefix("W/") for part in if_none_match.split(",")}
+            if "*" in tags or etag in tags:
+                status = 304
+                body = b""
+                if "content-length" in headers:
+                    del headers["content-length"]
+        await send({"type": "http.response.start", "status": status, "headers": headers.raw})
+        await send({"type": "http.response.body", "body": body})
+
+
+app.add_middleware(AdminCacheMiddleware)
 
 
 def _require_secret(provided: str | None, env_name: str) -> None:

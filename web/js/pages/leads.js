@@ -7,7 +7,7 @@ import {
   authGate,
   clear,
   fill,
-  loadingBox,
+  skeletonRows,
   errorState,
   badge,
   scoreBadge,
@@ -46,7 +46,8 @@ async function render(root, ctx = {}) {
     offset: 0,
     limit: 20,
   };
-  const tableHost = h("div", null, loadingBox("Loading leads…"));
+  const tableHost = h("div", null, skeletonRows(6, "Loading leads"));
+  let loadSeq = 0;
   const pageInfo = h("span", { class: "page-info" });
   const prevBtn = h("button", { class: "btn secondary small", type: "button", onClick: () => changePage(-1) }, "Previous");
   const nextBtn = h("button", { class: "btn secondary small", type: "button", onClick: () => changePage(1) }, "Next");
@@ -145,12 +146,15 @@ async function render(root, ctx = {}) {
       limit: state.limit,
       offset: state.offset,
     });
-    fill(tableHost, loadingBox("Loading leads…"));
+    const seq = ++loadSeq;
+    fill(tableHost, skeletonRows(6, "Loading leads"));
     try {
       const result = await apiWithTotal(`/admin/leads${qs}`);
+      if (seq !== loadSeq) return;
       total = result.total ?? result.data.length;
       drawTable(result.data);
     } catch (err) {
+      if (seq !== loadSeq) return;
       fill(tableHost, errorState(err, load));
       pageInfo.textContent = "";
       prevBtn.disabled = true;

@@ -7,7 +7,7 @@ import {
   authGate,
   clear,
   fill,
-  loadingBox,
+  skeletonRows,
   errorState,
   scoreBadge,
   statusBadge,
@@ -29,8 +29,9 @@ async function render(root, ctx = {}) {
   let selectedId = params[0] ? decodeURIComponent(params[0]) : null;
   let leads = [];
   let filterText = "";
+  let threadSeq = 0;
 
-  const listHost = h("div", null, loadingBox("Loading conversations…"));
+  const listHost = h("div", null, skeletonRows(5, "Loading conversations"));
   const panelHost = h("section", { class: "card" }, h("div", { class: "state-box" },
     h("strong", null, "Select a lead"),
     h("p", null, "Pick a conversation to read the thread and send a manual reply.")));
@@ -114,10 +115,11 @@ async function render(root, ctx = {}) {
   }
 
   async function loadThread(id) {
-    fill(panelHost, loadingBox("Loading conversation…"));
+    const seq = ++threadSeq;
+    fill(panelHost, skeletonRows(4, "Loading conversation"));
     try {
       const detail = await api(`/admin/leads/${encodeURIComponent(id)}`);
-      if (selectedId !== id) return;
+      if (seq !== threadSeq || selectedId !== id) return;
       const lead = detail.lead;
       const head = h("div", { class: "card-head" },
         h("div", null,
@@ -138,17 +140,20 @@ async function render(root, ctx = {}) {
         summary,
         threadView(detail.messages),
         composer(lead.id, async () => {
-          await loadLeads();
-          await loadThread(lead.id);
+          await Promise.all([loadLeads(), loadThread(lead.id)]);
         }));
     } catch (err) {
-      if (selectedId !== id) return;
+      if (seq !== threadSeq || selectedId !== id) return;
       fill(panelHost, errorState(err, () => loadThread(id)));
     }
   }
 
-  await loadLeads();
-  if (selectedId) await loadThread(selectedId);
+  if (selectedId) {
+    await Promise.all([loadLeads(), loadThread(selectedId)]);
+  } else {
+    await loadLeads();
+    if (selectedId) await loadThread(selectedId);
+  }
 }
 
 export default {

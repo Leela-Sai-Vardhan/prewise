@@ -402,3 +402,28 @@ class SupabaseRepository(Repository):
         response = self._client.get("leads", params={"select": "*", "order": "updated_at.desc"})
         response.raise_for_status()
         return [LeadRecord.model_validate(row) for row in (response.json() if response.content else [])]
+
+    def dashboard_snapshot(self, kind: str, start: datetime, end: datetime) -> dict[str, Any] | None:
+        response = self._client.post(
+            "rpc/dashboard_snapshot",
+            json={"p_kind": kind, "p_from": start.isoformat(), "p_to": end.isoformat()},
+        )
+        response.raise_for_status()
+        payload = response.json() if response.content else {}
+        if not isinstance(payload, dict):
+            raise ValueError("dashboard_snapshot returned an unexpected payload")
+        if kind == "automation":
+            payload["recent_audit"] = [_audit_entry(row) for row in payload.get("recent_audit", [])]
+            payload["error_queue"] = [_error_record(row) for row in payload.get("error_queue", [])]
+            return payload
+        if kind != "metrics":
+            return payload
+        return {
+            "leads": [LeadRecord.model_validate(row) for row in payload.get("leads", [])],
+            "messages": [_message_record(row) for row in payload.get("messages", [])],
+            "activities": [_activity_record(row) for row in payload.get("activities", [])],
+            "audit": [_audit_entry(row) for row in payload.get("audit", [])],
+            "review_leads": [LeadRecord.model_validate(row) for row in payload.get("review_leads", [])],
+            "review_activities": [_activity_record(row) for row in payload.get("review_activities", [])],
+            "review_messages": payload.get("review_messages", []),
+        }

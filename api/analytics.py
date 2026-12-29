@@ -7,7 +7,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Callable
 
 from api.repository import AuditEntry, ErrorRecord, MessageRecord, Repository
-from api.review import build_review_queue
+from api.review import build_review_queue, build_review_queue_from
 from api.schemas import (
     ActivityView,
     AiUsage,
@@ -159,6 +159,18 @@ def _stage_status(*, errors: int = 0, count: int = 0) -> str:
     return "ok" if count else "idle"
 
 
+def _delivery_flags() -> tuple[bool, bool]:
+    email_configured = bool(
+        os.getenv("GMAIL_ADDRESS", "").strip()
+        and os.getenv("GMAIL_APP_PASSWORD", "").strip()
+        and os.getenv("EMAIL_ALLOWLIST", "").strip()
+    )
+    calcom_configured = bool(
+        os.getenv("CALCOM_EVENT_URL", "").strip() and os.getenv("CALCOM_WEBHOOK_SECRET", "").strip()
+    )
+    return email_configured, calcom_configured
+
+
 class AnalyticsService:
     def __init__(self, *, repo: Repository, clock: Callable[[], datetime] = utcnow) -> None:
         self.repo = repo
@@ -168,18 +180,25 @@ class AnalyticsService:
         now = self.clock()
         start, end, granularity = resolve_range(date_from, date_to, now)
 
-        leads = self.repo.list_leads()
-        messages = self.repo.list_all_messages()
-        activities = self.repo.list_all_activities()
-        audit = self.repo.list_audit()
-
         def in_range(value: datetime) -> bool:
             return start <= aware(value) <= end
 
-        leads_in_range = [lead for lead in leads if in_range(lead.created_at)]
-        messages_in_range = [message for message in messages if in_range(message.created_at)]
-        activities_in_range = [activity for activity in activities if in_range(activity.created_at)]
-        audit_in_range = [entry for entry in audit if in_range(entry.created_at)]
+        snapshot = self.repo.dashboard_snapshot("metrics", start, end)
+        if snapshot is not None:
+            leads_in_range = snapshot["leads"]
+            messages = snapshot["messages"]
+            messages_in_range = [message for message in messages if in_range(message.created_at)]
+            activities_in_range = snapshot["activities"]
+            audit_in_range = snapshot["audit"]
+        else:
+            leads = self.repo.list_leads()
+            messages = self.repo.list_all_messages()
+            activities = self.repo.list_all_activities()
+            audit = self.repo.list_audit()
+            leads_in_range = [lead for lead in leads if in_range(lead.created_at)]
+            messages_in_range = [message for message in messages if in_range(message.created_at)]
+            activities_in_range = [activity for activity in activities if in_range(activity.created_at)]
+            audit_in_range = [entry for entry in audit if in_range(entry.created_at)]
 
         total = len(leads_in_range)
         scored = [lead for lead in leads_in_range if lead.score is not None]
@@ -432,7 +451,20 @@ class AnalyticsService:
         recent_executions = self._audit_views(
             sorted(audit_in_range, key=lambda item: aware(item.created_at), reverse=True)[:8]
         )
-        review_alerts = build_review_queue(self.repo).items[:5]
+        if snapshot is not None:
+            review_activities: dict[str, list[Any]] = defaultdict(list)
+            for activity in snapshot["review_activities"]:
+                review_activities[activity.lead_id].append(activity)
+            review_messages = {
+                row["lead_id"]: row["body"]
+                for row in snapshot["review_messages"]
+                if row.get("body") is not None
+            }
+            review_alerts = build_review_queue_from(
+                snapshot["review_leads"], review_activities, review_messages
+            ).items[:5]
+        else:
+            review_alerts = build_review_queue(self.repo).items[:5]
 
         return MetricsResponse(
             range=DateRange(start=start, end=end, granularity=granularity),
@@ -477,6 +509,11 @@ class AnalyticsService:
     def automation(self, date_from: datetime | None = None, date_to: datetime | None = None) -> AutomationResponse:
         now = self.clock()
         start, end, granularity = resolve_range(date_from, date_to, now)
+        snapshot = self.repo.dashboard_snapshot("automation", start, end)
+        if snapshot is not None:
+            return self._automation_from_snapshot(
+                snapshot, now=now, start=start, end=end, granularity=granularity
+            )
 
         leads = self.repo.list_leads()
         messages = self.repo.list_all_messages()
@@ -517,14 +554,7 @@ class AnalyticsService:
         timeout_activities = sum(1 for activity in activities_in_range if activity.type == "clarification_timeout")
         pending_review = sum(1 for lead in leads if lead.status == LeadStatus.HANDED_OVER)
 
-        email_configured = bool(
-            os.getenv("GMAIL_ADDRESS", "").strip()
-            and os.getenv("GMAIL_APP_PASSWORD", "").strip()
-            and os.getenv("EMAIL_ALLOWLIST", "").strip()
-        )
-        calcom_configured = bool(
-            os.getenv("CALCOM_EVENT_URL", "").strip() and os.getenv("CALCOM_WEBHOOK_SECRET", "").strip()
-        )
+        email_configured, calcom_configured = _delivery_flags()
 
         extraction_errors = stage_errors({"extraction"})
         email_errors = stage_errors({"email_send"})
@@ -686,6 +716,214 @@ class AnalyticsService:
             message_status=message_status,
             status_distribution=_status_distribution(leads),
             recent_executions=recent_executions,
+        )
+
+    def _automation_from_snapshot(
+        self,
+        snapshot: dict[str, Any],
+        *,
+        now: datetime,
+        start: datetime,
+        end: datetime,
+        granularity: str,
+    ) -> AutomationResponse:
+        events = snapshot.get("event_stats") or {}
+        messages = snapshot.get("message_stats") or {}
+        activities = snapshot.get("activity_stats") or {}
+        audit = snapshot.get("audit_stats") or {}
+        error_stats = snapshot.get("error_stats") or {}
+
+        events_total = int(events.get("total", 0))
+        events_processed = int(events.get("processed", 0))
+        events_failed = int(events.get("failed", 0))
+        inbound_count = int(messages.get("inbound", 0))
+        outbound_count = int(messages.get("outbound", 0))
+        failed_count = int(messages.get("failed", 0))
+        simulated_count = int(messages.get("simulated", 0))
+        routing_count = int(activities.get("routing", 0))
+        booking_count = int(activities.get("bookings", 0))
+        timeout_count = int(activities.get("timeouts", 0))
+        audit_entries = int(audit.get("entries", 0))
+        ai_call_count = int(audit.get("ai_calls", 0))
+        pending_errors = int(error_stats.get("pending", 0))
+        pending_review = int(snapshot.get("pending_review", 0))
+        leads_total = int(snapshot.get("leads_total", 0))
+        scored_count = int(snapshot.get("scored_count", 0))
+
+        stage_error_counts = {
+            row["stage"]: int(row["count"]) for row in error_stats.get("by_stage", [])
+        }
+
+        def errors_for(stages: set[str]) -> int:
+            return sum(count for stage, count in stage_error_counts.items() if stage in stages)
+
+        extraction_errors = errors_for({"extraction"})
+        email_errors = errors_for({"email_send"})
+        reply_errors = errors_for(REPLY_ERROR_STAGES)
+        booking_errors = errors_for({"calcom"})
+        timeout_errors = errors_for({"clarification_timeout"})
+        other_errors = sum(
+            count
+            for stage, count in stage_error_counts.items()
+            if stage
+            not in ({"extraction", "email_send", "calcom", "clarification_timeout"} | REPLY_ERROR_STAGES)
+        )
+        email_configured, calcom_configured = _delivery_flags()
+
+        stages = [
+            AutomationStage(
+                key="capture",
+                label="Capture & webhooks",
+                status=_stage_status(errors=events_failed, count=events_total),
+                summary=f"{events_total} webhook events · {events_processed} processed · {events_failed} failed",
+                count=events_total,
+                errors=events_failed,
+            ),
+            AutomationStage(
+                key="extraction",
+                label="AI extraction",
+                status=_stage_status(errors=extraction_errors, count=ai_call_count),
+                summary=f"{ai_call_count} AI calls · {extraction_errors} extraction errors",
+                count=ai_call_count,
+                errors=extraction_errors,
+            ),
+            AutomationStage(
+                key="scoring",
+                label="Scoring & rules",
+                status=_stage_status(count=scored_count),
+                summary=f"{scored_count} of {leads_total} leads created in range have a score",
+                count=scored_count,
+            ),
+            AutomationStage(
+                key="routing",
+                label="Routing",
+                status=_stage_status(count=routing_count),
+                summary=f"{routing_count} routing decisions recorded in range",
+                count=routing_count,
+            ),
+            AutomationStage(
+                key="outbound",
+                label="Outbound messages",
+                status=_stage_status(errors=failed_count + email_errors, count=outbound_count),
+                summary=f"{outbound_count} outbound · {simulated_count} simulated · {failed_count} failed",
+                count=outbound_count,
+                errors=failed_count + email_errors,
+            ),
+            AutomationStage(
+                key="replies",
+                label="Reply processing",
+                status=_stage_status(errors=reply_errors, count=inbound_count),
+                summary=f"{inbound_count} inbound messages · {reply_errors} IMAP/reply errors",
+                count=inbound_count,
+                errors=reply_errors,
+            ),
+            AutomationStage(
+                key="booking",
+                label="Cal.com booking",
+                status="unconfigured" if not calcom_configured else _stage_status(errors=booking_errors, count=booking_count),
+                summary=(
+                    "CALCOM_EVENT_URL / CALCOM_WEBHOOK_SECRET not set; booking links are omitted and webhook returns 503"
+                    if not calcom_configured
+                    else f"{booking_count} booking events in range · {booking_errors} errors"
+                ),
+                count=booking_count,
+                errors=booking_errors,
+            ),
+            AutomationStage(
+                key="human_review",
+                label="Human review queue",
+                status="attention" if pending_review else "ok",
+                summary=f"{pending_review} lead{'s' if pending_review != 1 else ''} awaiting a human decision",
+                count=pending_review,
+            ),
+            AutomationStage(
+                key="timeouts",
+                label="Clarification timeouts",
+                status=_stage_status(errors=timeout_errors, count=timeout_count),
+                summary=f"{timeout_count} timeouts processed in range · {timeout_errors} errors",
+                count=timeout_count,
+                errors=timeout_errors,
+            ),
+        ]
+        if other_errors:
+            stages.append(
+                AutomationStage(
+                    key="other",
+                    label="Other pipeline errors",
+                    status="attention",
+                    summary=f"{other_errors} errors recorded in range",
+                    count=other_errors,
+                    errors=other_errors,
+                )
+            )
+
+        message_status_counts = {
+            row["status"]: int(row["count"]) for row in messages.get("by_status", [])
+        }
+        message_status = [
+            DistributionItem(key=key, label=label, count=count, extra={"status": key})
+            for key, label in (
+                ("received", "Received"),
+                ("simulated", "Simulated"),
+                ("sent", "Sent"),
+                ("queued", "Queued"),
+                ("failed", "Failed"),
+            )
+            for count in [message_status_counts.get(key, 0)]
+            if count
+        ]
+        for key, count in sorted(message_status_counts.items()):
+            if key not in {"received", "simulated", "sent", "queued", "failed"}:
+                message_status.append(DistributionItem(key=key, label=key.capitalize(), count=count))
+
+        error_queue = [
+            ErrorQueueItem(
+                stage=error.stage,
+                payload=error.payload,
+                attempts=error.attempts,
+                last_error=error.last_error,
+                next_retry_at=error.next_retry_at,
+                state=error.state,
+                created_at=error.created_at,
+            )
+            for error in snapshot.get("error_queue", [])
+        ]
+        status_counts = {
+            row["status"]: int(row["count"]) for row in snapshot.get("status_counts", [])
+        }
+        status_distribution = [
+            DistributionItem(key=status.value, label=status.value, count=status_counts.get(status.value, 0))
+            for status in LeadStatus
+        ]
+
+        return AutomationResponse(
+            range=DateRange(start=start, end=end, granularity=granularity),
+            generated_at=now,
+            capabilities=CapabilityFlags(
+                email_delivery_configured=email_configured,
+                calcom_configured=calcom_configured,
+                manual_retry_supported=False,
+                note=(
+                    "Manual retry is not exposed by this API; error queue entries are recorded and retried by "
+                    "subsequent scheduled ticks where a handler exists."
+                ),
+            ),
+            counts=AutomationCounts(
+                webhook_events_total=events_total,
+                webhook_events_processed=events_processed,
+                webhook_events_failed=events_failed,
+                messages_inbound=inbound_count,
+                messages_outbound=outbound_count,
+                messages_failed=failed_count,
+                audit_entries=audit_entries,
+                ai_calls=ai_call_count,
+                errors_pending=pending_errors,
+            ),
+            stages=stages,
+            error_queue=error_queue,
+            message_status=message_status,
+            status_distribution=status_distribution,
+            recent_executions=self._audit_views(snapshot.get("recent_audit", [])),
         )
 
     @staticmethod

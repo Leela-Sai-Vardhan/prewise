@@ -100,26 +100,25 @@ def _awaiting_since(lead: LeadRecord, activities: list[ActivityRecord]) -> datet
     return lead.updated_at
 
 
-def build_review_queue(repo: Repository) -> ReviewQueue:
-    leads = sorted(
-        (lead for lead in repo.list_leads() if lead.status == LeadStatus.HANDED_OVER),
-        key=lambda lead: _aware(lead.updated_at),
-        reverse=True,
-    )
+def build_review_queue_from(
+    leads: list[LeadRecord],
+    activities_by_lead: dict[str, list[ActivityRecord]],
+    last_inbound_by_lead: dict[str, str],
+) -> ReviewQueue:
+    ordered = sorted(leads, key=lambda lead: _aware(lead.updated_at), reverse=True)
     items: list[ReviewQueueItem] = []
     counts: Counter[str] = Counter()
-    for lead in leads:
-        activities = repo.list_activities(lead.id)
+    for lead in ordered:
+        activities = activities_by_lead.get(lead.id, [])
         categories = categorize_review(lead, activities)
         counts.update(categories)
-        inbound = [message for message in repo.list_messages(lead.id) if message.direction == "in"]
         items.append(
             ReviewQueueItem(
                 lead=lead,
                 categories=categories,
                 primary_category=categories[0],
                 summary=lead.reason or ", ".join(CATEGORY_LABELS[code] for code in categories),
-                last_message=inbound[-1].body if inbound else None,
+                last_message=last_inbound_by_lead.get(lead.id),
                 awaiting_since=_awaiting_since(lead, activities),
             )
         )
@@ -131,6 +130,18 @@ def build_review_queue(repo: Repository) -> ReviewQueue:
             for key, label in REVIEW_CATEGORIES
         ],
     )
+
+
+def build_review_queue(repo: Repository) -> ReviewQueue:
+    leads = [lead for lead in repo.list_leads() if lead.status == LeadStatus.HANDED_OVER]
+    activities_by_lead: dict[str, list[ActivityRecord]] = {}
+    for activity in repo.list_all_activities():
+        activities_by_lead.setdefault(activity.lead_id, []).append(activity)
+    last_inbound_by_lead: dict[str, str] = {}
+    for message in repo.list_all_messages():
+        if message.direction == "in":
+            last_inbound_by_lead[message.lead_id] = message.body
+    return build_review_queue_from(leads, activities_by_lead, last_inbound_by_lead)
 
 
 class ReviewService:
