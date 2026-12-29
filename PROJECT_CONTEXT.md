@@ -79,7 +79,7 @@ api/tasks.py, calcom.py, review.py                      tick (replies + clarific
 api/dashboard.py                                        admin lead list/detail/chat reply service
 web/index.html, styles.css, app.js                      static lead form, Instagram simulator, dashboard, chat, review queue, demo clock/tick (no build step)
 eval/leads.jsonl, eval/run.py                           frozen 36-case dataset (8 holdout) + eval runner/report
-tests/                                                  85 passing tests (core, gemini, api, eval, mail, tasks/calcom/review, dashboard, CORS, static web, supabase repo)
+tests/                                                  133 passing tests (core, gemini, api, eval, mail, tasks/calcom/review, dashboard, CORS, static web, auth routes, supabase repo)
 supabase/migrations/0001_init.sql, 0002_workflow_fields.sql
 docs/OPENCODE_SKILLS_GUIDE.md, AGENTS.md                project skill system
 User_Action.md                                          user account/secrets/approval checklist
@@ -99,11 +99,11 @@ README.md   setup, architecture, assumptions, AI-assistant disclosure
 .env.example
 ```
 
-## 5. Account status (as of 2026-12-28)
+## 5. Account status (as of 2026-12-29)
 
 Credentials are stored only in ignored local `.env` and Vercel env vars; `.env.example` has names only. The user explicitly approved committing and pushing to the GitHub repo after verification.
 
-- GitHub: authenticated as `Leela-Sai-Vardhan`; PUBLIC repo `https://github.com/Leela-Sai-Vardhan/prewise`; `main` pushed with commit `6485ddc` (67 files, secret scan clean).
+- GitHub: authenticated as `Leela-Sai-Vardhan`; PUBLIC repo `https://github.com/Leela-Sai-Vardhan/prewise`; `main` at commit `07e24ef` (auto-deploys to Vercel).
 - Vercel: personal scope under team `vardhans-projects-3b36e356`; project `prewise-api` -> https://prewise-api.vercel.app; project `prewise-web` -> https://prewise-web-delta.vercel.app; env vars set on API, CORS updated and redeployed. Rotate the Vercel token because it was exposed once in local CLI error output.
 - Supabase: project ref derived from `SUPABASE_URL`; migrations `0001_init.sql` + `0002_workflow_fields.sql` applied via Management API; RLS on; unauthenticated REST returns 401; scheduler job `prewise-tick` active (`*/5 * * * *`) and test tick returned HTTP 200. Test rows were truncated after verification, leaving a clean database.
 - Gemini: live extraction works with `gemini-3.5-flash-lite` (fallback `gemini-3.5-flash`); retired 2.5 models return 404 for new users. Prompt v2 default via `PROMPT_VERSION=v2`.
@@ -154,4 +154,5 @@ python -m pytest
 
 - **2026-12-28:** Merged static `web/` console into FastAPI (`api/index.py` `StaticFiles` at `/`, `web/js/core.js` `DEFAULT_API_BASE = ""`, root `main.py` entrypoint, `vercel.json` pointing `functions` at `main.py`). Updated Vercel project `prewise-api` (`framework: "fastapi"`, `rootDirectory: null`) with GitHub `main` auto-deploy enabled. Verified `https://prewise-api.vercel.app/` serves the Operations Console (`200 OK`), `/health` returns `{"status":"ok"}`, and headless Chrome on the live site shows `API online` with 0 console `SEVERE` errors.
 - **2026-12-29:** Completed security & eval audits (zero secrets in working tree/git history; `eval/leads.jsonl` labels unchanged since initial commit; `v2` few-shot overlap documented), added `eval/blind.jsonl` (`--blind` aggregate-only mode, `7/9` score on 10 uncontaminated cases), and added `tests/test_auth_routes.py` verifying 401/503 on all 16 protected `/admin/*` and `/tasks/tick` routes. Wrote `docs/workflow.md`, `docs/rubric.md`, `docs/prd.md`, `docs/reflection.md`, and `prompts/README.md`, and updated `README.md`. Added OpenRouter fallback (`OPENROUTER_API_KEY`, `OPENROUTER_MODEL=openrouter/free`), `EMAIL_ALLOWLIST=*` wildcard support, lazy-loaded web pages with `Cache-Control` and fetch timeouts, route-specific email subjects + HTML booking cards, full-conversation multi-turn evaluation in `api/pipeline.py`, and Overview skeleton loading + stale-while-revalidate cache + scrollable review alerts. `python -m pytest -q`: **133 passed**; live deployment verified at `https://prewise-api.vercel.app/`.
-- **2026-12-29:** Refreshed web console UI/UX (flat enterprise design system): rewrote `web/styles.css` tokens/layout/components, added collapsible icon sidebar (`[` shortcut, persisted in `localStorage` key `prewise_sidebar_collapsed`), topbar page icon + group eyebrow wired in `web/app.js`/`web/index.html`, and aligned chart palette in `web/js/charts.js`. No new dependencies/build step; `python -m pytest -q`: **133 passed**; JS syntax checked with `node --check`.
+- **2026-12-29:** Refreshed web console UI/UX (flat enterprise design system): rewrote `web/styles.css` tokens/layout/components, added collapsible icon sidebar (`[` shortcut, persisted in `localStorage` key `prewise_sidebar_collapsed`), topbar page icon + group eyebrow wired in `web/app.js`/`web/index.html`, and aligned chart palette in `web/js/charts.js`. No new dependencies/build step; `python -m pytest -q`: **133 passed**; JS syntax checked with `node --check`. Committed `07e24ef`, pushed to `main`, and verified Vercel auto-deploy live (`/health` 200, admin routes 200 with token, all console pages render with zero console exceptions).
+- **2026-12-29:** Installed global OpenCode skills `design-taste-frontend` (Taste Skill, `C:\Users\Ramak\.agents\skills\design-taste-frontend`) and `impeccable` (`C:\Users\Ramak\.config\opencode\skills\impeccable`); project-specific skills in `.opencode/skills/` unchanged.
