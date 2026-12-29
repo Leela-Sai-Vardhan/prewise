@@ -11,18 +11,14 @@ Things only you can do (accounts, secrets, approvals). Never paste secrets into 
 - [x] **Prompt evaluation:** v1 vs v2 complete (`docs/evaluation.md`), plus `eval/blind.jsonl` (`--blind`); v2 is production default; **110 tests** pass.
 - [x] **Assumptions/disclosure draft:** scoring, confidence, guards, routing, limits, static console rationale, and AI-assistant disclosure are documented in `README.md` and `docs/`.
 - [x] **Bot Gmail & allowlist:** `GMAIL_ADDRESS`, `GMAIL_APP_PASSWORD`, and `EMAIL_ALLOWLIST` configured (wildcard `*` supported for tester verification); live outbound email + IMAP reply verified.
-- [x] **Cal.com & webhook:** free 30-minute event type (`CALCOM_EVENT_URL`) and webhook (`CALCOM_WEBHOOK_SECRET` pointing to `https://prewise-api.vercel.app/webhooks/calcom`) configured.
-
-## Pending verification (optional / before submission)
-
-- [ ] **Verify Cal.com webhook:** book a test slot via `CALCOM_EVENT_URL` and confirm `BOOKING_CREATED` delivery updates the lead to `Handed Over`.
+- [x] **Cal.com & webhook:** free 30-minute event type (`CALCOM_EVENT_URL`) and webhook (`CALCOM_WEBHOOK_SECRET` pointing to `https://prewise-api.vercel.app/webhooks/calcom`) configured and verified via email booking flow.
+- [x] **Vercel token rotation:** exposed Vercel token/keys rotated in Vercel.
 
 ## Before submission
 
 - [ ] Review and defend assumptions in `README.md` (scoring, confidence, guards, routing, limits, timeout, park/nurture).
 - [ ] Confirm ownership of design decisions and update the AI-assistant disclosure in `README.md` if any other AI tools were used.
 - [ ] Record the 3-5 minute demo video (hot, warm, cold, adversarial, human review/demo clock).
-- [ ] **Rotate the Vercel token** that was exposed once in local CLI error output; update local `.env` only if another deploy is needed.
 - [ ] Final submission-day check on the live links; add one clean demo lead if the demo needs persisted data.
 - [ ] Tell me if the deadline remaining in `PROJECT_CONTEXT.md` needs updating.
 
